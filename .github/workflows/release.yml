@@ -1,0 +1,31 @@
+name: Release
+
+# Creates a draft GitHub Release for a tag from the installers an Installers run built.
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Tag to release (e.g. v0.1.0)
+        required: true
+      run_id:
+        description: ID of the Installers run that built this tag
+        required: true
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - name: Download the installers
+        run: gh run download "${{ inputs.run_id }}" -D dl
+      - name: Create the draft release
+        run: |
+          find dl -type f \( -name '*.exe' -o -name '*.dmg' -o -name '*.AppImage' -o -name '*.deb' \) -print0 \
+            | xargs -0 gh release create "${{ inputs.tag }}" --draft --verify-tag \
+                --title "Tabiya ${{ inputs.tag }}" --notes "Draft: notes to follow."
