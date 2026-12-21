@@ -1,0 +1,53 @@
+# The desktop installers: Windows (NSIS .exe), macOS (.dmg for Apple Silicon and Intel)
+# and Linux (AppImage and .deb), each built on its own system and kept as a download
+# on the run's page. Runs for a version tag (v0.1.0) or by hand (Run workflow).
+# The installers are not signed: the README says how to open them the first time.
+name: Installers
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  installers:
+    name: Installers (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: desktop/package-lock.json
+
+      - name: Desktop dependencies
+        working-directory: desktop
+        run: npm ci
+
+      - name: Build the installers
+        working-directory: desktop
+        run: npm run package
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tabiya-${{ runner.os }}
+          if-no-files-found: error
+          retention-days: 30
+          path: |
+            desktop/release/*.exe
+            desktop/release/*.dmg
+            desktop/release/*.AppImage
+            desktop/release/*.deb
