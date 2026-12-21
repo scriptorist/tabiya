@@ -1,0 +1,16 @@
+﻿<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="108" height="108" viewBox="0 0 108 108">
+  <title>Tabiya — the repertoire fork</title>
+  <desc>Adaptive icon source. 108x108 layer; the central 72x72 is the masked viewport. All content sits inside a circle of radius 35.1 from centre, so it survives a fully round launcher mask.</desc>
+
+  <rect id="background" x="0" y="0" width="108" height="108" fill="#1b1b1f"/>
+
+  <g id="foreground" stroke-linecap="round">
+    <circle cx="54" cy="78.5" r="4.9" fill="#e9e9ee"/>
+    <line x1="54" y1="78.5" x2="54" y2="57" stroke="#e9e9ee" stroke-width="5.4"/>
+    <line x1="54" y1="57" x2="37.3" y2="40.3" stroke="#9a9aa6" stroke-width="5.4"/>
+    <line x1="54" y1="57" x2="70.7" y2="40.3" stroke="#5f8fdc" stroke-width="5.4"/>
+    <rect x="31.4" y="30.4" width="11.8" height="11.8" rx="1.5" fill="#1b1b1f" stroke="#9a9aa6" stroke-width="3.4"/>
+    <rect x="64.8" y="30.4" width="11.8" height="11.8" rx="1.5" fill="#5f8fdc"/>
+  </g>
+</svg>

@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Tabiya's launcher icon: the repertoire fork.
+
+  One line arrives, two continue, and one of them is yours — the decision the app
+  drills, at the position where it happens. Every colour is an app token: fg for
+  the stem and node, muted for the branch not taken, and mine (#5F8FDC) for your
+  line, which is already what that orange means on both board screens. (The CSS
+  names carry two leading hyphens; XML forbids those inside a comment, and aapt
+  fails the build over one, so they are written bare here.)
+
+  ⚠️ This is a hand translation of images/tabiya-icon.svg, which is the source.
+  Change that file and this one together — there is no rasteriser on this machine,
+  so nothing generates one from the other.
+
+  ⚠️ GEOMETRY. An adaptive layer is 108x108dp but a launcher only ever shows the
+  central 72x72 — the outer 18 on each side is parallax margin. Every point here
+  sits within radius 35.1 of the centre (measured at the worst case, the outer
+  corner of the open square's stroke), so a fully round mask loses nothing. Do not
+  scale it up without re-measuring that corner.
+
+  ⚠️ The open square is FILLED with the ground colour, never hollow: a hollow one lets
+  the branch's rounded end show through it as a notch, obvious at 256px. Filling it also
+  lets this layer sit on a background that is not #1b1b1f. Under <monochrome> the
+  system tints everything one colour, so both squares read solid there — intended.
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- the node the line arrives at -->
+    <path
+        android:fillColor="#e9e9ee"
+        android:pathData="M49.1,78.5 a4.9,4.9 0 1 0 9.8,0 a4.9,4.9 0 1 0 -9.8,0 Z" />
+
+    <!-- the stem -->
+    <path
+        android:strokeColor="#e9e9ee"
+        android:strokeWidth="5.4"
+        android:strokeLineCap="round"
+        android:pathData="M54,78.5 L54,57" />
+
+    <!-- the branch not taken -->
+    <path
+        android:strokeColor="#9a9aa6"
+        android:strokeWidth="5.4"
+        android:strokeLineCap="round"
+        android:pathData="M54,57 L37.3,40.3" />
+
+    <!-- your line -->
+    <path
+        android:strokeColor="#5F8FDC"
+        android:strokeWidth="5.4"
+        android:strokeLineCap="round"
+        android:pathData="M54,57 L70.7,40.3" />
+
+    <!-- the square you did not play: filled with the ground, outlined in muted -->
+    <path
+        android:fillColor="#1b1b1f"
+        android:strokeColor="#9a9aa6"
+        android:strokeWidth="3.4"
+        android:pathData="M32.9,30.4 L41.7,30.4 A1.5,1.5 0 0 1 43.2,31.9
+                          L43.2,40.7 A1.5,1.5 0 0 1 41.7,42.2
+                          L32.9,42.2 A1.5,1.5 0 0 1 31.4,40.7
+                          L31.4,31.9 A1.5,1.5 0 0 1 32.9,30.4 Z" />
+
+    <!-- the square you play -->
+    <path
+        android:fillColor="#5F8FDC"
+        android:pathData="M66.3,30.4 L75.1,30.4 A1.5,1.5 0 0 1 76.6,31.9
+                          L76.6,40.7 A1.5,1.5 0 0 1 75.1,42.2
+                          L66.3,42.2 A1.5,1.5 0 0 1 64.8,40.7
+                          L64.8,31.9 A1.5,1.5 0 0 1 66.3,30.4 Z" />
+</vector>

@@ -1,0 +1,388 @@
+/* Desktop-only: the wide-screen layout. Kept out of the shared style.css for the same
+   reason analyze.css is — the phone app carries no CSS for a window it will never have.
+
+   The half of the layout a stylesheet cannot do is in wide.js.
+
+   THE PRINCIPLE, for every screen: a sorted list laid out as a grid has no obvious
+   reading order (left, right, down, left, right, down?). So COLUMNS ARE ONLY ALLOWED WHERE THE
+   COLUMNS THEMSELVES MEAN SOMETHING. Two deck columns mean White and Black, and each is a
+   single-file list read top to bottom. Two Settings columns would mean nothing, and so would
+   card grids on the list screens: there are none. Never split a sorted list across
+   columns for the sake of the space — fill the width by making the rows wider.
+
+   THE GATE, twice over. Every rule here is `:root[data-shell="desktop"] …` (set by
+   entry.js before main.js runs) inside a width query. The phone cannot reach this file,
+   and could not match it if it did — which is what makes it safe to move into the shared
+   stylesheet on the day a tablet should have it: one attribute, not a re-audit.
+
+   OVERRIDE, NEVER EDIT. #app's max-width, and every min-height reserve the board
+   screens need lifted, live in the shared file and are the
+   phone's. They are raised here and left alone there.
+
+   Two tiers:
+     < 860px   compact — nothing. A narrowed desktop window is a phone, byte for byte.
+     ≥ 860px   wide    — Today across the top, decks and bookmarks in two color columns,
+                         the other lists one item per line, Settings one readable column.
+
+   The board screens are held at the phone's column (or laid out with sidebars, below), so
+   raising #app changes nothing on them. #deck stays one column FOR GOOD. */
+
+@media (min-width: 860px) {
+
+  :root[data-shell="desktop"] #app { max-width: 1240px; }
+
+  /* ONE CENTERED COLUMN, PERMANENTLY, for the drill and the screens below: a centered
+     layout exactly like the phone's. Do not put the drill's board beside a panel.
+
+     WHY: a right-hand panel for the drill would be
+     EMPTY until you answer — one line of prompt, with the feedback, the candidates and the
+     mark row all blank — so a two-column drill is a board beside a void at exactly the
+     moment you look at the screen longest. Lichess can put the board on the left because
+     its right column is always full: clock, move list, chat. Tabiya's is not. A narrower
+     panel would not help: the problem is the content, not the width.
+
+     528 is the deck screen's width, which is final, and it is the reference for every
+     screen here. The board screens take their width from the board, which starts at 528 and only
+     grows; see below. */
+  :root[data-shell="desktop"] #app > :is(#intro, #deck, #compare, #tree, #trim) {
+    width: 100%; max-width: 528px; margin-inline: auto;
+  }
+  /* The board screens with a sidebar on each side (Analyze, Trim and Explore): the board
+     and the decisions in the center, the context (moves, type of error, etc.) in the
+     sidebars. wide.js moves the parts in. The drill keeps its one column (above). */
+  :root[data-shell="desktop"] #app:has(> :is(#compare, #trim, #tree):not([hidden])) { max-width: none; }
+  :root[data-shell="desktop"] #app > :is(#compare, #trim, #tree):has(> .boardcenter) {
+    max-width: none; --side: clamp(280px, 24vw, 400px);
+    display: grid; grid-template-columns: var(--side) minmax(0, 1fr) var(--side);
+    grid-template-rows: auto 1fr; column-gap: 20px; align-content: start;
+  }
+  :root[data-shell="desktop"] :is(#compare, #trim, #tree) > header.bar { grid-column: 1 / -1; }
+  :root[data-shell="desktop"] :is(#compareleft, #trimleft, #treeleft) { grid-column: 1; grid-row: 2; border-right: 1px solid var(--line); }
+  :root[data-shell="desktop"] :is(#comparecenter, #trimcenter, #treecenter) { grid-column: 2; grid-row: 2; }
+  :root[data-shell="desktop"] :is(#compareright, #trimright, #treeright) { grid-column: 3; grid-row: 2; border-left: 1px solid var(--line); }
+  :root[data-shell="desktop"] :is(#compare, #trim, #tree) .sidebar { padding: 0 14px; display: flex; flex-direction: column; gap: 6px;
+    max-height: calc(100vh - 90px); overflow-y: auto; }
+  :root[data-shell="desktop"] .boardcenter { display: flex; flex-direction: column; align-items: center; min-width: 0; gap: 4px; }
+  /* Everything under the board is the board's width. */
+  :root[data-shell="desktop"] .boardcenter > :not(.cg-wrap, header) { width: var(--board, 416px); max-width: 100%; }
+  :root[data-shell="desktop"] .boardcenter > :is(#comparesub, #trimname) { font-weight: 600; margin: 0 0 .3rem; text-align: center; }
+  :root[data-shell="desktop"] :is(#compare, #trim, #tree) .sidetitle { font-size: .7rem; font-weight: 600; text-transform: uppercase;
+    letter-spacing: .07em; color: var(--muted); margin: .6rem 0 .1rem; }
+  :root[data-shell="desktop"] :is(#compare, #trim, #tree) .sidebar > .sidetitle:first-child { margin-top: 0; }
+  :root[data-shell="desktop"] .sidebar :is(#comparesay, #trimsub, #treesay, #treenote) { text-align: left; margin: 0; font-size: .86rem; }
+  /* The analysis ahead, a section of its own: heading, one line, two buttons side by side. */
+  :root[data-shell="desktop"] .sidebar .prep-row { display: flex; flex-direction: column; align-items: stretch; gap: 6px; }
+  :root[data-shell="desktop"] .sidebar .prep-row .prep-text { font-size: .86rem; }
+  :root[data-shell="desktop"] .sidebar .comparenav button { width: 100%; text-align: left; padding: 7px 10px; font-size: .88rem; min-height: 0; }
+  :root[data-shell="desktop"] #trimsub { display: none; }       /* the sidebar's summary says it */
+  /* The line over the board would repeat the sidebar's bookmark; the board column starts with the eval. */
+  :root[data-shell="desktop"] .boardcenter > :is(#comparesub, #trimname) { display: none; }
+  /* The left column in clear sections: air between sections, a rule above each one, the
+     bookmark itself larger than the rest. */
+  :root[data-shell="desktop"] :is(#compareleft, #trimleft) { gap: 10px; padding-top: 4px; }
+  :root[data-shell="desktop"] :is(#compareleft, #trimleft) .sidetitle { margin: 14px 0 2px; padding-top: 16px;
+    border-top: 1px solid var(--line); }
+  :root[data-shell="desktop"] :is(#compareleft, #trimleft) > .sidetitle:first-child { margin-top: 0; padding-top: 0; border-top: 0; }
+  :root[data-shell="desktop"] :is(#compareleft, #trimleft) .prep-row { gap: 10px; }
+  :root[data-shell="desktop"] :is(#compareleft, #trimleft) .comparenav:not(.navacts) { gap: 8px; }
+  :root[data-shell="desktop"] :is(#compareleft, #trimleft) .navkind { font-size: 1.05rem; font-weight: 600; }
+  :root[data-shell="desktop"] :is(#compareleft, #trimleft) .navsay { font-size: .98rem; line-height: 1.5; }
+  /* The deck and its side above the bookmark, a rule under it as between the sections, and
+     its circle in the same fixed column as the kind's emoji below (.navicon). */
+  :root[data-shell="desktop"] :is(#compareleft, #trimleft) .navdeck { display: flex; align-items: center; gap: 6px;
+    font-size: 1.05rem; font-weight: 600; color: var(--fg); padding-bottom: 10px; margin-bottom: 2px;
+    border-bottom: 1px solid var(--line); }
+  :root[data-shell="desktop"] :is(#compareleft, #trimleft) .navkind { display: flex; align-items: center; gap: 6px; }
+  /* The lines under the kind start where its words do, in line with them and
+     not with the emoji; the Pre-analyzed row the same, its gauge in the icon column. More air
+     under each heading; an empty Position paragraph takes no gap of its own. */
+  :root[data-shell="desktop"] :is(#compareleft, #trimleft) .navsay { padding-left: calc(1.5rem + 6px); }
+  :root[data-shell="desktop"] :is(#compareleft, #trimleft) .prep-side { display: flex; align-items: center; gap: 6px; }
+  :root[data-shell="desktop"] :is(#compareleft, #trimleft) .sidetitle { margin-bottom: 8px; }
+  :root[data-shell="desktop"] .sidebar #comparesay:empty { display: none; }
+  :root[data-shell="desktop"] :is(#compareleft, #trimleft) :is(#comparesay) { line-height: 1.5; }
+  /* A section with nothing to say goes, heading and all (e.g. Two moves' Position). */
+  :root[data-shell="desktop"] .sidebar > .sidetitle:has(+ #comparesay:empty) { display: none; }
+  /* The Stockfish section goes with its panel: no engine, or nothing to show. */
+  :root[data-shell="desktop"] .sidebar > .sidetitle:has(+ .enginepanel[hidden]) { display: none; }
+  :root[data-shell="desktop"] .sidebar > .enginepanel { margin-bottom: 14px; }
+  /* The heading row = the on/off button, then the fold arrow (folded, the figures and the
+     bar stay). Off: the orange button alone, no arrow, no bar. */
+  :root[data-shell="desktop"] .sidebar > .sidetitle.ep-row { display: flex; align-items: center; justify-content: space-between;
+    gap: .5em; text-transform: none; letter-spacing: normal; margin-bottom: 4px; }
+  :root[data-shell="desktop"] .sidebar .ep-fold { cursor: pointer; user-select: none; font-size: 1.2rem; line-height: 1; padding: 2px 6px;
+    color: var(--muted); border-radius: 4px; }
+  :root[data-shell="desktop"] .sidebar .ep-fold::before { content: '\25BE'; }
+  :root[data-shell="desktop"][data-engine-lines="folded"] .sidebar .ep-fold::before { content: '\25B8'; }
+  :root[data-shell="desktop"] .sidebar .ep-fold:hover { color: var(--fg); }
+  :root[data-shell="desktop"] .sidebar .ep-fold:focus-visible { outline: 2px solid var(--accent, #58a6ff); outline-offset: 2px; }
+  :root[data-shell="desktop"][data-engine-on="off"] .sidebar .ep-fold { display: none; }
+  :root[data-shell="desktop"][data-engine-lines="folded"] .sidebar .enginepanel .ep-lines { display: none; }
+  :root[data-shell="desktop"] .sidebar .engsw { display: flex; align-items: center; gap: 8px; text-align: left;
+    padding: 5px 10px 5px 7px; margin-left: -7px; background: transparent; border: 1px solid transparent; border-radius: 6px;
+    color: var(--ok); font: inherit; font-size: .95rem; cursor: pointer; }
+  :root[data-shell="desktop"] .sidebar .engsw:hover { background: var(--card); border-color: var(--line); }
+  :root[data-shell="desktop"] .sidebar .engsw svg { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor;
+    stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  :root[data-shell="desktop"] .sidebar .engsw.off { color: var(--learning); }
+  :root[data-shell="desktop"][data-engine-on="off"] .sidebar .enginepanel .ep-bar { display: none; }
+  :root[data-shell="desktop"] .sidebar .enginepanel .ep-head:empty { display: none; }
+  :root[data-shell="desktop"] .sidebar .navacts { border-top: 1px solid var(--line); padding-top: 14px !important; gap: 8px; }
+  /* Next bookmark and Delete bookmark at the foot of the column. */
+  :root[data-shell="desktop"] :is(#compareleft, #trimleft) { height: calc(100vh - 90px); }
+  :root[data-shell="desktop"] .sidebar .navacts { margin-top: auto; padding: 10px 0 4px; }
+  /* The decisions, under the board: the candidate moves, then the actions. */
+  :root[data-shell="desktop"] .boardcenter #comparepicks { display: flex; flex-direction: column; gap: 6px; min-height: 0; margin-top: .4rem; }
+  :root[data-shell="desktop"] .boardcenter .extendpick { width: 100%; min-height: 0; display: grid; grid-template-columns: 1fr auto;
+    align-items: baseline; text-align: left; padding: 7px 10px; column-gap: 8px; }
+  :root[data-shell="desktop"] .boardcenter .extendpick .ep-rank { grid-column: 1 / -1; }
+  :root[data-shell="desktop"] .boardcenter :is(#compareactions, #trimactions) { display: flex; flex-direction: column; align-items: stretch;
+    justify-content: flex-start; gap: 10px; margin-top: .4rem; }
+  /* Every button the same distance apart: the gap alone sets it. */
+  :root[data-shell="desktop"] .boardcenter :is(#compareactions, #trimactions) > * { margin-top: 0; margin-bottom: 0; }
+  :root[data-shell="desktop"] .boardcenter :is(#compareactions, #trimactions) button { width: 100%; text-align: left; padding: 7px 10px; font-size: .88rem; min-height: 0; }
+  :root[data-shell="desktop"] .boardcenter .extendauto { display: flex; gap: 6px; margin: 0; }
+  :root[data-shell="desktop"] .boardcenter .extendauto button { flex: 1; }
+  :root[data-shell="desktop"] .boardcenter :is(#comparemsg, #trimmsg, #trimsay) { text-align: center; }
+  /* Explore: the path is the move list, in the right-hand sidebar. */
+  :root[data-shell="desktop"] #treeright #treecrumb { display: flex; flex-wrap: wrap; gap: 2px 4px; justify-content: flex-start; }
+  /* The board screens are 528 like every other screen; the BOARD is its own size, 416 by
+     default, centered inside that column. */
+  :root[data-shell="desktop"] #app > #drill {
+    width: 100%; max-width: 528px; margin-inline: auto;
+  }
+
+  /* ---------- the board: a FIXED size, 416px by default ----------
+
+     No resize handles on the board: a control revealed on hover around the PERIMETER of
+     the thing you constantly reach into fires on almost every interaction. Do not add them.
+
+     THIS EXPLICIT RULE MUST STAY. Without it the phone's `min(100%, 68dvh)` wins,
+     and the board changes size between a maximized and a restored window.
+
+     416 IS A CONSTANT, NOT A FORMULA: a multiple of 8, which chessground keeps exactly. Do
+     not derive it from the page's measurements: 416 is the choice.
+
+     EVERY BOARD IN THE APP, not only the drill's: one-column pages must all show the same
+     board size. Left to the PHONE's viewport rules, #compareboard at `.cg-wrap`'s
+     `min(100%, 68dvh)` measures 528 (and shrinks below a 777px-tall window), and #treeboard
+     at `.treeboard`'s `min(100%, 40dvh)` measures 329 and moves with every window resize.
+     One constant, four boards, no board that changes size when the window does. */
+  /* The size is a user setting, in Settings › This computer (board-size.js): 416 stays the
+     default and the floor, and the variable is all that changes. A setting kept per kind of
+     device, never handles on the board (see above). */
+  :root[data-shell="desktop"] :is(#board, #compareboard, #treeboard, #trimboard) {
+    width: var(--board, 416px);
+    max-width: calc(100% - 52px);   /* the turn dot's room on both sides (style.css) */
+    flex: none;
+  }
+  /* The one-column board screens grow with their board. */
+  :root[data-shell="desktop"] #app > :is(#drill, #intro) { max-width: max(528px, calc(var(--board, 416px) + 112px)); }
+
+  /* ---------- home: Today across the top, the decks below ----------
+
+     Today goes on top: a left-hand column for it leaves too much empty space.
+
+     Today is a ROW, not a stretched card: #dailycard beside #overview, the two doors
+     under them. Stretching #dailycard to 1240px would create the same dead space, moved to
+     the top. They are all "how am I doing" numbers, so the grouping is honest
+     and it fills the width without inflating anything.
+
+     The banners sit above the lot, centered and only as wide as their sentence: full width
+     suits the phone, not a 1240px desktop row. */
+  :root[data-shell="desktop"] #home {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    column-gap: 1.2rem;
+    align-content: start;
+  }
+  :root[data-shell="desktop"] #home > *      { grid-column: 1 / -1; }
+  :root[data-shell="desktop"] #home > .bmbanner {
+    justify-self: center; width: fit-content; max-width: 100%;
+  }
+  :root[data-shell="desktop"] #dailycard     { grid-column: 1; margin-bottom: 0; }
+  /* The margin comes off too, or the squares stop exactly one .4rem short of the card
+     beside them — a grid item stretches to the row MINUS its own margins, so without
+     this line "same height" comes out 121.8 against 128.2. */
+  :root[data-shell="desktop"] #overview      { grid-column: 2; margin-bottom: 0; }
+
+  /* The two cards in the row must have the same height: the grid stretches both. */
+  :root[data-shell="desktop"] :is(#dailycard, #overview) {
+    display: flex; flex-direction: column; justify-content: flex-start;
+  }
+  /* Each card's name sits in its top-left corner; Today's row of rings and
+     buttons takes the height that is left, centered in it. */
+  :root[data-shell="desktop"] #dailycard > .dailytop { flex: 1; }
+  /* Bookmarks and History are header buttons on both platforms. The desktop adds the
+     label beside each icon, which the shared stylesheet hides because the phone has no
+     room for it; a narrowed desktop window therefore shows what the phone shows. */
+  :root[data-shell="desktop"] .hdrtext { display: inline; }
+
+  /* ---------- decks: White left, Black right, always ----------
+
+     With the room, the decks are always in two columns, White left and Black right, so
+     the desktop drops the "By color" sort order; every other filter stays and works on
+     both colors.
+
+     The color split moves out of the SORT and into the LAYOUT, which is what makes each
+     column one ordered list. The columns themselves are built in wide.js — a CSS grid
+     would lay a flat list out in rows, and rows are what the reading-order objection is
+     about. Uneven columns are correct: nine White beside four Black should look like
+     nine beside four. Do not balance them. */
+  /* Only once wide.js has actually built the columns: if it declined to (a list and the
+     store that disagree), the app's own single column is what stays on screen. */
+  :root[data-shell="desktop"] #decklist:has(> .widecol),
+  :root[data-shell="desktop"] #bookmarklist:has(> .widecol) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    column-gap: 1.2rem;
+    align-items: start;
+  }
+  /* Custom training: the same two columns as the decks (wide.js › splitSets). */
+  :root[data-shell="desktop"] #setlist > .setcols {
+    display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    column-gap: 1.2rem; align-items: start;
+  }
+  /* Each column's own heading — White or Black — written by wide.js, since the app's
+     color headings are block titles inside a single list and these are column tops. */
+  :root[data-shell="desktop"] .widecol > .widehead:first-child { margin-top: 0; }
+  :root[data-shell="desktop"] .widecol > .sectionhead:first-child { margin-top: 0; }
+
+  /* ---------- the other list screens: one item per line ----------
+
+     No card grids here: history and the omissions show one item per line. Bookmarks keep
+     columns because color makes them mean something; these have nothing to make columns
+     out of. */
+  :root[data-shell="desktop"] #historylist {
+    display: block;
+  }
+
+  /* ---------- one column => a centered max-width ----------
+
+     A single column of cards spread across 1240px is a poor measure, the intro paragraph
+     above it especially. Even 820px is too wide. So the cap is the DECK
+     SCREEN's 528: one width for every single-column screen in the app, and the deck
+     screen itself is the reference and stays untouched.
+
+     Bookmarks is the one screen that is one column only SOMETIMES — scoped to a deck,
+     where wide.js leaves it unsplit because one deck is one color. `:has` asks the
+     rendered list rather than duplicating that rule here. */
+  :root[data-shell="desktop"] #app > :is(#history, #pick),
+  :root[data-shell="desktop"] #app > #bookmarks:not(:has(.widecol)) {
+    width: 100%; max-width: 528px; margin-inline: auto;
+  }
+
+  /* ---------- settings: the same column as everything else ----------
+
+     One top-to-bottom list: two columns of fieldsets would have the same left-right
+     reading-order problem.
+
+     528: one number for every single-column screen in the app. These rows are sentences
+     with controls inside them rather than cards, but if a sentence does not fit, the
+     sentence is what gets shorter. */
+  :root[data-shell="desktop"] #settings {
+    max-width: 528px; width: 100%; margin-inline: auto;
+  }
+
+  /* Settings › This computer › Board size (board-size.js). */
+  :root[data-shell="desktop"] .boardsizectl { display: flex; align-items: center; gap: 8px; }
+  :root[data-shell="desktop"] .boardsizectl input[type=range] { width: 150px; }
+  :root[data-shell="desktop"] .boardsizeval { min-width: 4.5em; font-variant-numeric: tabular-nums; color: var(--muted); }
+}
+
+/* ---------- the cards ----------
+   The side as a CIRCLE on the left, the pawn in it, instead of a strip down the edge; the
+   analysis badge on the card's middle, whatever the name's length; more air around the
+   bar and between Train and Details, and a slightly taller card. Desktop only for now. */
+:root[data-shell="desktop"] :is(.deckcard, .bookmark, .an-job) > .sidestrip {
+  top:50%; bottom:auto; left:.9rem; width:2.3rem; height:2.3rem; transform:translateY(-50%);
+  border-radius:50%; border:0;
+}
+/* Centered on the card's height, NOT on its first row, for composition: on the middle the
+   card is balanced; beside the name it leaves a top-left weight with nothing under it. No
+   pawn here: the color alone says the side (the pawn returns below, without the circle). */
+:root[data-shell="desktop"] :is(.deckcard, .bookmark, .an-job) > .sidestrip .pawn { display:none; }
+/* A circle the same tone as the ground vanishes into it: the black one on the dark theme, the
+   white one on the light theme get a faint halo, as the material difference's pieces do. */
+:root[data-shell="desktop"]:not([data-theme="light"]) :is(.deckcard, .bookmark, .an-job) > .sidestrip.b {
+  box-shadow:0 0 0 1px rgba(233,233,238,.38), 0 0 7px rgba(233,233,238,.16);
+}
+:root[data-shell="desktop"][data-theme="light"] :is(.deckcard, .bookmark, .an-job) > .sidestrip.w {
+  box-shadow:0 0 0 1px rgba(28,28,33,.30), 0 1px 5px rgba(28,28,33,.16);
+}
+:root[data-shell="desktop"] .deckcard { padding:1.1rem 1.1rem 1.1rem calc(2.3rem + 1.8rem); }
+:root[data-shell="desktop"] .bookmark { padding-left:calc(2.3rem + 1.7rem); }
+/* A queue row is one line high: a deck card's 2.3 rem circle would fill it, so the circle
+   there is the size of the row's text. */
+:root[data-shell="desktop"] .an-job > .sidestrip { left:1rem; width:1.35rem; height:1.35rem; }
+:root[data-shell="desktop"] .an-job { padding-left:calc(1.35rem + 1.9rem); }
+:root[data-shell="desktop"] .an-job .an-bar { left:0; }
+:root[data-shell="desktop"] .deckhead { display:grid; grid-template-columns:minmax(0,1fr) auto minmax(0,1fr); }
+:root[data-shell="desktop"] .deckhead .deckname { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+:root[data-shell="desktop"] .deckhead .deckdue { justify-self:end; margin-left:0; }
+:root[data-shell="desktop"] .deckcard .bar-track.big { margin:.75rem 0 0; }
+:root[data-shell="desktop"] .deckacts { margin-top:1.15rem; gap:1.4rem; padding-inline:0; }   /* the bar's width */
+
+/* Whose move it is: a circle UNDER the board, at the right end of the row below it (Open in
+   Lichess on the left), so nothing sticks out beside the board and it reads as centered. The
+   rule is shared (style.css). The live-eval pill loses its own dot (one place for each thing)
+   and centers what is left: "+1.08 depth 26" as one unit. */
+:root[data-shell="desktop"] .liveeval { display: inline-flex; justify-content: center; }
+:root[data-shell="desktop"] .liveeval .le-turn { display: none; }
+:root[data-shell="desktop"] .liveeval .le-left { display: inline-flex; margin-left: 0; }
+
+/* The Stockfish button lives only in the wide layout's left sidebar. */
+.engsw { display: none; }
+
+/* ---------- the home screen's buttons and cards ----------
+   Train all · Custom training above the two cards, 220 × 48 each, the gap between them on the
+   gap between the cards (the same column gap); the pawn alone in the circle's place. */
+@media (min-width: 900px){
+  :root[data-shell="desktop"] #home > .homego {
+    display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 1.2rem;
+    margin: .2rem 0 1rem;
+  }
+  :root[data-shell="desktop"] #home > .homego[hidden] { display: none; }
+  :root[data-shell="desktop"] .homego .learnall  { width: 220px; justify-self: end; }
+  :root[data-shell="desktop"] .homego .learnpick { width: 220px; justify-self: start; }
+  :root[data-shell="desktop"] #dailycard .dailyrings { gap: 2.8rem; margin: .5rem 0 .4rem; }
+  :root[data-shell="desktop"] #dailycard .dailyrings .ring { width: 96px; height: 96px; }
+  :root[data-shell="desktop"] #dailycard .ringcap { font-size: .74rem; }
+  :root[data-shell="desktop"] #dailycard .dailyeta { margin-top: auto; }
+  :root[data-shell="desktop"] #overview .streakband { margin-top: auto; }
+  :root[data-shell="desktop"] #overview .legend { margin-bottom: .9rem; }
+}
+:root[data-shell="desktop"] :is(.deckcard, .bookmark, .an-job) > .sidestrip {
+  background: transparent !important; box-shadow: none !important; width: 2.1rem; height: 2.1rem; left: 1rem;
+}
+:root[data-shell="desktop"] :is(.deckcard, .bookmark, .an-job) > .sidestrip .pawn { display: block; width: 100%; height: 100%; }
+:root[data-shell="desktop"] .an-job > .sidestrip { left: 1rem; width: 1.35rem; height: 1.35rem; }
+:root[data-shell="desktop"] .deckacts.three { gap: .8rem; }
+/* The Learning page: its two columns of stat cards, then the day list. */
+:root[data-shell="desktop"] #app > #history:has(#learnstats:not([hidden])) { max-width: 1040px; }
+
+/* ---------- Explore ----------
+   Left: the deck (as the Review screen's .navdeck), whose move and how many lines, then the
+   position's tools stacked at the foot (as Next / Delete bookmark there). Right: the moves, each
+   followed by its comment, dim; the current position's comment last, lit, as in Enodare. */
+@media (min-width: 860px) {
+  :root[data-shell="desktop"] #treeleft { gap: 10px; padding-top: 4px; }
+  :root[data-shell="desktop"] #treeleft .treeinfo { display: block; }
+  :root[data-shell="desktop"] #treeleft .navdeck { display: flex; align-items: center; gap: 6px;
+    font-size: 1.05rem; font-weight: 600; color: var(--fg); padding-bottom: 10px;
+    border-bottom: 1px solid var(--line); }
+  :root[data-shell="desktop"] #treeleft #treesay { color: var(--muted); }
+  :root[data-shell="desktop"] #treeleft .treetools { display: flex; flex-direction: column; gap: 8px;
+    margin-top: auto; padding-top: 14px; border-top: 1px solid var(--line); }
+  :root[data-shell="desktop"] #treeleft .treetools:not(:has(> :not([hidden]))) { display: none; }
+  :root[data-shell="desktop"] #treeleft .treetools .tool:not([hidden]) { justify-content: flex-start; width: 100%;
+    padding: 0 12px; }
+  :root[data-shell="desktop"] #treeright #treecrumb { align-items: baseline; margin: 0; }
+  :root[data-shell="desktop"] #treeright .crumbnote { display: block; flex-basis: 100%; margin: 2px 0 4px;
+    padding-left: 6px; font-size: .84rem; line-height: 1.45; color: var(--muted); white-space: pre-wrap; }
+  :root[data-shell="desktop"] #treeright #treecomment { margin: 6px 0 0; padding: 5px 8px 5px 10px; font-size: .9rem;
+    color: var(--fg); background: color-mix(in srgb, var(--accent) 14%, transparent); border: 0; border-radius: 4px;
+    box-shadow: inset 3px 0 0 var(--accent); text-align: left; white-space: pre-wrap; }
+  :root[data-shell="desktop"] #treeright #treecomment.empty { color: var(--muted); background: transparent;
+    box-shadow: inset 3px 0 0 var(--line); }
+}

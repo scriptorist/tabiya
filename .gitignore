@@ -1,0 +1,7 @@
+# Each app has its own .gitignore (android/, desktop/); these apply everywhere.
+.*.bak-*
+.trash/
+.claude/
+
+# The APK rebuild.sh copies to the top of the tree.
+*.apk

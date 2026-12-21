@@ -1,0 +1,15 @@
+# Dependencies and build output, all reproducible from the tree.
+node_modules/
+dist/
+android/app/build/
+android/.gradle/
+android/build/
+android/capacitor-cordova-android-plugins/build/
+android/local.properties
+
+# Built apps.
+*.apk
+*.aab
+
+# Hidden backups made before an edit (.<name>.bak-YYYYMMDD-HHMMSS)
+.*.bak-*

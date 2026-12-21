@@ -1,0 +1,103 @@
+# Tests on Windows, macOS and Linux at every push and pull request.
+#
+# Each runner installs both apps' dependencies, runs the Android app's logic tests
+# (they are the shared screens' logic, so they run everywhere), downloads that system's
+# Stockfish and runs the desktop tests against it, then builds the desktop frontend.
+name: Tests
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  STOCKFISH_TAG: sf_19
+
+jobs:
+  test:
+    name: Tests (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            android/package-lock.json
+            desktop/package-lock.json
+
+      - name: Shared logic tests
+        working-directory: android
+        run: |
+          npm ci
+          node test/smoke.mjs
+
+      - name: Desktop dependencies and the Electron binary
+        working-directory: desktop
+        run: |
+          npm ci
+          # electron publishes no postinstall script, so its binary is fetched here.
+          node node_modules/electron/install.js
+
+      - name: Pick this system's Stockfish
+        id: sf
+        run: |
+          case "${{ runner.os }}-${{ runner.arch }}" in
+            Linux-X64)     asset=stockfish-linux-x86-64-universal.tar.gz ;;
+            Linux-ARM64)   asset=stockfish-linux-arm64-universal.tar.gz ;;
+            macOS-*)       asset=stockfish-macos-universal.tar.gz ;;
+            Windows-X64)   asset=stockfish-windows-x86-64-universal.zip ;;
+            Windows-ARM64) asset=stockfish-windows-arm64-universal.zip ;;
+            *) echo "No Stockfish build for ${{ runner.os }}-${{ runner.arch }}"; exit 1 ;;
+          esac
+          echo "asset=$asset" >> "$GITHUB_OUTPUT"
+
+      - name: Cache Stockfish
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/stockfish
+          key: ${{ env.STOCKFISH_TAG }}-${{ steps.sf.outputs.asset }}
+
+      - name: Download Stockfish
+        run: |
+          dir="${{ runner.temp }}/stockfish"
+          if [ ! -d "$dir/stockfish" ]; then
+            mkdir -p "$dir"
+            url="https://github.com/official-stockfish/Stockfish/releases/download/$STOCKFISH_TAG/${{ steps.sf.outputs.asset }}"
+            curl -fsSL -o "$dir/archive" "$url"
+            case "${{ steps.sf.outputs.asset }}" in
+              *.zip) 7z x -y -o"$dir" "$dir/archive" > /dev/null ;;   # Git Bash on Windows has no unzip
+              *)     tar xzf "$dir/archive" -C "$dir" ;;
+            esac
+            rm "$dir/archive"
+          fi
+          bin="$(find "$dir/stockfish" -maxdepth 1 -type f -name 'stockfish-*' | head -1)"
+          [ -n "$bin" ] || { echo "No Stockfish binary in the archive"; exit 1; }
+          chmod +x "$bin" || true
+          if [ "$RUNNER_OS" = Windows ]; then bin="$(cygpath -w "$bin")"; fi
+          echo "TABIYA_TEST_ENGINE=$bin" >> "$GITHUB_ENV"
+          echo "Stockfish: $bin"
+
+      - name: Desktop tests
+        working-directory: desktop
+        env:
+          # Ubuntu's runners refuse the user namespace Chromium's sandbox needs.
+          TABIYA_NO_SANDBOX: ${{ runner.os == 'Linux' && '1' || '' }}
+        run: npm test
+
+      - name: Desktop build
+        working-directory: desktop
+        run: npm run build

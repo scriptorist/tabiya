@@ -1,0 +1,113 @@
+# Tabiya
+
+**Learn openings your way**: set up your opening folders, drop your PGNs into them, analyze and improve your lines… and keep drilling!
+
+![Tabiya on the desktop: Home, with today's rings, your learning progress and your decks](images/screenshots/home.png)
+
+Analyze on the desktop, drill on the go:
+
+- **Desktop (Windows, macOS and Linux)**: analyze your decks with Stockfish, improve your lines, make your choices, ask your AI assistant questions through the MCP server, and… drill, drill, drill!
+- **Android**: a companion for drilling on the go (no analysis, just spaced repetition).
+
+## How to use it
+
+**1. Make a folder for your repertoire.** One folder for White, one for Black, and one folder per opening inside them:
+
+```
+Repertoire
+├── White
+│   ├── Sicilian
+│   │   ├── Open.pgn
+│   │   └── Closed.pgn
+│   └── Italian
+│       └── Giuoco Piano.pgn
+└── Black
+    └── Caro-Kann
+        └── Advance.pgn
+```
+
+Each opening folder becomes a **deck**. Put as many PGN files in it as you like, use subfolders, or keep one big file: Tabiya builds the move tree from all of them. A deck can be a whole opening or a single variation. You decide.
+
+**2. Point Tabiya at the folder.** There is nothing to import: the files stay where they are, and you can keep editing them in your preferred PGN application or text editor, and Tabiya picks up the changes.
+
+**3. Drill.** Tabiya shows each position where it's your move and asks for the move from your repertoire. Moves you know come back less often, and the ones you miss come back sooner. Watch every move go from *seen* to *learned* to *mastered*.
+
+![The drill: find the move from your repertoire](images/screenshots/drill.png)
+
+## Analyze your decks
+
+On the desktop, **Analyze decks** runs Stockfish over a whole opening and bookmarks what deserves a second look:
+
+- **Better moves:** Stockfish prefers another move to yours.
+- **Bad lines:** a line where you end up worse.
+- **Two moves:** the same position has two answers in your files.
+- **Short lines** and **long lines**, **side lines** you haven't marked yet, **PGN errors**, and more.
+
+![Analysis: Stockfish over a whole deck](images/screenshots/analysis.png)
+
+## Bookmarks
+
+Every finding becomes a **bookmark**: one card per position, grouped by deck. Open it and pick what to do: keep your move, take Stockfish's, add a side line, or end the line there. Every choice is written to your PGN file and **locks** the move, so later runs don't bookmark it again, unless a deeper search shows it's clearly worse than Stockfish's move (by half a pawn, by default).
+
+You can also bookmark any position yourself while drilling or exploring, to come back to it later.
+
+![Bookmarks: one card per position to look at again](images/screenshots/bookmarks.png)
+
+## Light/dark theme
+
+Tabiya comes in light and dark: Settings › Theme (Dark, Light or System).
+
+![The drill in the dark theme, with your move and Stockfish's choice](images/screenshots/drill-dark.png)
+
+## What Tabiya writes to your files
+
+- **In your PGN files:** only what you choose on screen. Your edits, and short markers in comments such as `{ [%tab ok] }` (a locked move) or `{ [%tab side] }` (a side line). Other PGN tools ignore them.
+- **Beside your PGN files:** small hidden files with your progress for each opening.
+- **In a hidden `.tabiya` folder:** your settings and bookmarks.
+
+Everything is plain text in your folder. Uninstall Tabiya and nothing of yours is lost.
+
+## Use it with an AI assistant (MCP)
+
+The desktop app includes an MCP server, so an AI assistant (Claude, a local model, or any app that speaks the Model Context Protocol) can work on your repertoire.
+
+1. In Tabiya, open **Settings › This computer › MCP server** and choose **Enable (read only)** or **Enable (read/write)**.
+2. Add a server to your MCP client with the three values Tabiya shows there: the name `tabiya`, a command, and its arguments. Tabiya also shows a ready-made JSON block for clients set up with a file.
+3. Restart the client.
+
+## Getting Stockfish
+
+Tabiya doesn't include an engine. Download Stockfish for your computer from [stockfishchess.org](https://stockfishchess.org/download/) (one file, no installer), then choose that file in **Settings › Analysis**.
+
+## Syncing your folder
+
+Tabiya doesn't sync anything itself. To use it on more than one device, use your preferred syncing provider (e.g., Syncthing, Dropbox, Google Drive, Nextcloud).
+
+## Back up your folder
+
+Tabiya checks every change before it writes to your files, but things can still go wrong. Always remember to keep backups of your repertoire folder.
+
+## Build from source
+
+The desktop app needs Node.js 22 or later:
+
+```bash
+cd desktop
+./setup.sh
+./run.sh
+```
+
+The Android app needs Node.js 22, JDK 21 and the Android SDK:
+
+```bash
+cd android
+npm install
+npm run build
+npx cap sync android
+cd android
+./gradlew assembleDebug
+```
+
+## License
+
+GPL-3.0-or-later. See [LICENSE](LICENSE).

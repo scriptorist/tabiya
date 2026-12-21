@@ -1,0 +1,24 @@
+/* Desktop-only: the keyboard's three visible parts (keys.js) — the letter badges shown
+   while Alt is held, the ring ↑/↓ moves through a list. The F1 sheet is freshkeys.js's, which brings its own CSS
+   (#keytips, .keytip, .keycard); its colors come from Tabiya's below.
+
+   The badges sit in their own fixed layer above everything (the tips tour is 1002), and
+   take no pointer events, so holding Alt never moves the layout or blocks a click. */
+
+#altkeys { position:fixed; inset:0; z-index:2000; pointer-events:none; }
+.altkey {
+  position:fixed; min-width:1.15rem; height:1.15rem; padding:0 .3rem; box-sizing:border-box;
+  border-radius:999px; background:var(--accent); color:var(--on-accent);
+  font:700 .72rem/1.15rem system-ui, sans-serif; text-align:center; letter-spacing:0;
+  box-shadow:0 0 0 1.5px var(--bg), 0 1px 4px rgba(0,0,0,.35);
+}
+/* A list card's digit: the same pill, in the card color, so letters (controls) and
+   digits (cards) read as two different things at a glance. */
+.altkey-num { background:var(--fg); color:var(--bg); }
+
+/* No border-radius here: `inherit` took the PARENT's corners (usually none) and squared
+   off every rounded button the cursor landed on. The outline follows the element's own. */
+.kring { outline:2px solid var(--accent); outline-offset:2px; }
+
+/* freshkeys.js (shared with FreshAgent) reads FreshAgent's color names: map Tabiya's onto them. */
+#keytips { --text:var(--fg); --panel:var(--card); --rule:var(--line); --dim:var(--muted); }

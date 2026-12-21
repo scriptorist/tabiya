@@ -1,0 +1,21 @@
+node_modules/
+dist/
+release/
+
+# Built desktop binaries; kept at the folder top level like the Android .apk.
+*.AppImage
+*.exe
+*.dmg
+
+
+# Hidden backups made before an edit (.<name>.bak-YYYYMMDD-HHMMSS)
+.*.bak-*
+
+# Local npm settings (cache folders on this machine): personal, never committed.
+.npmrc
+
+# The shared frontend, copied from ../android by sync-frontend.mjs before every build.
+app/src/
+app/public/
+app/index.html
+app/SYNCED-FROM-ANDROID

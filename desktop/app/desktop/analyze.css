@@ -1,0 +1,171 @@
+/* Desktop-only. Kept out of the shared style.css so the phone app carries no CSS for a
+   screen it does not have. Class names are prefixed so nothing here can collide with a
+   shared rule. */
+.an-overlay{position:fixed;inset:0;background:rgba(0,0,0,.6);display:flex;
+  align-items:center;justify-content:center;z-index:50}
+.an-card{background:var(--card,#232327);color:inherit;border-radius:12px;width:min(760px,94vw);
+  max-height:92vh;overflow:auto;overscroll-behavior:contain;padding:18px 20px;box-shadow:0 10px 40px rgba(0,0,0,.5)}
+.an-head{display:flex;align-items:center;gap:10px;margin-bottom:4px}
+.an-head h3{margin:0;flex:1;font-size:1.1rem}
+.an-sub{opacity:.75;font-size:.85rem;margin:0 0 14px}
+.an-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:10px 0}
+.an-row label{opacity:.8;font-size:.85rem}
+.an-engine{font-size:.82rem;opacity:.85;word-break:break-all}
+.an-bad{color:#ff8a80}
+.an-ok{color:#8bd17c}
+.an-bar{width:100%;height:8px;border-radius:4px;background:rgba(255,255,255,.12);overflow:hidden;margin:6px 0}
+.an-bar>i{display:block;height:100%;background:#5b9bff;transition:width .2s}
+.an-counts{display:flex;gap:16px;font-size:.85rem;opacity:.9;flex-wrap:wrap}
+.an-note{font-size:.8rem;opacity:.7;margin:10px 0 0;white-space:pre-line}
+.an-actions{display:flex;gap:10px;margin-top:16px;flex-wrap:wrap}
+
+/* The queue: the view behind the header button and the home banner. */
+/* The queue's cards: one line each, selected like files. */
+.an-qpage .an-qfilter{margin-top:10px}
+.an-qfilter .an-qquick{width:auto;min-height:0;padding:.3rem .7rem;font-size:.85rem}
+.an-qpage button:has(>.an-ico){display:inline-flex;align-items:center;justify-content:center;gap:.4rem}
+.an-ico{display:inline-flex}
+.an-qtop{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;min-height:2.6rem;margin-top:0;gap:.5rem}
+.an-qcenter{display:flex;align-items:center;gap:.65rem}
+.an-qcenter button:not(.ghost){border:1px solid var(--accent)}
+.an-qtop button{font:inherit;font-size:.85rem;padding:.35rem .7rem;white-space:nowrap}
+.an-qcount{white-space:nowrap}
+/* .danger: the app's own red (style.css), as on every Delete button. */
+.an-qcount{font-weight:600}
+.an-qtotal{justify-self:end;white-space:nowrap;font-size:.85rem;opacity:.75}
+.an-qlist{margin-top:12px;padding-inline:50px}
+.an-job{position:relative;overflow:hidden;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(1rem,auto);align-items:center;gap:.8rem;
+  background:var(--card);border:1px solid var(--line);border-radius:10px;padding:.7rem .9rem .7rem calc(1.65rem + .9rem);margin-bottom:.45rem;cursor:default;user-select:none}
+.an-job-title{display:flex;align-items:center;gap:.5rem;min-width:0}
+.an-job-bm{flex:none}
+.an-job-book{background:var(--raised)}
+.an-job-name{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.an-job-info,.an-job-state{font-size:.85rem;opacity:.8;white-space:nowrap}
+.an-job-state{display:inline-flex;align-items:center;gap:.3rem}
+.an-job-err{grid-column:1 / -1;font-size:.8rem;color:#ff8a80}
+.an-job .an-bar{position:absolute;left:1.65rem;right:0;bottom:0;width:auto;height:3px;margin:0;border-radius:0}
+.an-job.an-sel{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 18%,var(--card))}
+.an-job-held .an-job-name,.an-job-held .an-job-info{opacity:.55}
+.an-job.an-dragging{opacity:.45}
+.an-job.an-drop-before::after,.an-job.an-drop-after::after{content:'';position:absolute;left:0;right:0;height:3px;background:var(--accent)}
+.an-job.an-drop-before::after{top:0}
+.an-job.an-drop-after::after{bottom:0}
+.an-dragbadge{position:fixed;top:-100px;left:-100px;padding:.3rem .7rem;border-radius:8px;background:var(--accent);color:#000;font-weight:600}
+.an-section{margin:18px 0 4px;font-size:.95rem;opacity:.85}
+.an-small{margin-top:8px;align-items:center}
+.an-small button{padding:.25rem .6rem}
+/* The Analysis page's Finished list: one line per deck, the summary on hover. */
+.an-fin{display:flex;align-items:center;gap:10px;border-top:1px solid rgba(128,128,128,.2);
+  padding:6px 2px;font-size:.88rem;cursor:default}
+.an-fin-text{flex:1;min-width:0}
+.an-fin button{padding:.2rem .6rem;font-size:.8rem}
+/* The Queue button pulses while a search is actually running, not while it is paused.
+   Only the Queue button: the Analysis button does not pulse. */
+#anqueuebtn.an-running .hdricon{animation:thinkpulse 1.4s ease-in-out infinite}
+#anqueuebtn.an-running{color:var(--accent)}
+.an-qlink{display:flex;align-items:center;justify-content:space-between;gap:.6rem;margin-top:1rem}
+
+/* Settings → Engine → which Stockfish. The row lives in the app's own Settings screen
+   rather than in the dialog, so it borrows that screen's type scale: an-engine is sized
+   for a crowded overlay and reads as fine print in a fieldset. */
+#desktopengine{margin:8px 0 2px}
+#desktopengine .an-engine{font-size:.95rem;opacity:1}
+#desktopengine .an-row{margin:8px 0 0}
+.an-check{gap:6px;font-size:.85rem;cursor:pointer}
+
+/* The Analysis PAGE: the one 528px column of every single-column screen (R19 in
+   wide.css), and the window scrolls — the deck list has no scrollbar of its own. */
+:root[data-shell="desktop"] #app > #analysis{width:100%;max-width:528px;margin-inline:auto}
+:root[data-shell="desktop"] #app > #queue{width:100%;max-width:720px;margin-inline:auto}
+.an-page{padding:0 2px 24px}
+
+/* The Analysis page's status: totals, then one row per deck — tap to analyze it. */
+.an-section.an-first{margin-top:4px}
+.an-total{margin:8px 0 2px}
+.an-total-head{font-size:.85rem}
+.an-bar.an-stack{display:flex}
+.an-bar.an-stack>i.an-green{background:var(--ok,#4caf50)}
+.an-bar.an-stack>i.an-blue{background:var(--accent,#5b9bff)}
+.an-decks{display:flex;flex-direction:column;margin:10px 0 4px}
+.an-deck{display:flex;align-items:center;gap:10px;width:100%;text-align:left;
+  border-top:1px solid rgba(128,128,128,.2);padding:5px 2px;cursor:pointer}
+.an-deck.an-picked{background:rgba(91,155,255,.12)}
+.an-deck input{margin:0}
+/* The row's one action, in the accent like the "Get best until move" button. */
+button.ghost.an-deck-go{padding:3px 14px;font-size:.8rem;font-weight:600;color:var(--accent,#5b9bff);
+  border:1px solid var(--accent,#5b9bff)}
+button.ghost.an-deck-go:hover{background:rgba(91,155,255,.15)}
+.an-deck.kring{outline-offset:-2px;border-radius:6px}
+.an-deck:hover{background:rgba(128,128,128,.1)}
+.an-deck-name{flex:1;min-width:0;font-size:.9rem}
+.an-deck.an-all{cursor:default;min-height:2.4em;gap:8px}
+.an-deck.an-all:hover{background:none}
+.an-all-box{display:flex;align-items:center;gap:10px;cursor:pointer;font-size:.9rem}
+.an-all button{width:auto;min-height:0;padding:3px 12px;font-size:.82rem}
+.an-deck-pct{font-size:.78rem;opacity:.8;white-space:nowrap;min-width:6.5em;text-align:right}
+.an-deck-pct.an-done-pct{color:var(--ok,#4caf50);opacity:1}
+.an-deck-q{font-size:.8rem;min-width:1em}
+
+/* ---- the Analysis page as the queue's kind of list ---- */
+.an-qlinkbtn{justify-self:end}
+.an-sum{margin:.4rem 0 .9rem}
+.an-sum .ana-nums{margin-top:.2rem}
+.an-deckcard{grid-template-columns:minmax(0,1fr) auto minmax(1rem,auto);row-gap:.45rem;cursor:pointer;user-select:none}
+.an-deckcard .an-job-info{opacity:1}
+.an-deckbar{grid-column:1 / -1}
+.an-deckbar:empty{display:none}
+
+/* ---- the dialog's settings, grouped: On/Off switches, no checkboxes ---- */
+.an-engline{display:flex;align-items:center;justify-content:space-between;gap:.6rem;margin:.2rem 0 .3rem}
+.an-small{font-size:.8rem;padding:.2rem .6rem;min-height:0;width:auto}
+.an-group{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);
+  margin:1rem 0 .35rem}
+.an-opt{display:flex;align-items:center;justify-content:space-between;gap:1rem;padding:.4rem 0;
+  border-top:1px solid var(--line)}
+.an-optlbl{font-size:.92rem}
+.an-optctl{display:inline-flex;align-items:center;gap:.5rem}
+.an-optctl select{font-size:.85rem;border-radius:7px;padding:3px 8px;color:var(--fg);background:var(--card);border:1px solid var(--line)}
+.an-optctl .seg button{padding:3px 12px}
+.an-page button:has(>.an-ico){display:inline-flex;align-items:center;justify-content:center;gap:.4rem}
+.an-page .an-qfilter{margin-top:4px}
+.an-engline .an-sub,.an-optctl .an-sub{margin:0}
+.an-findmsg{text-align:center;margin:.2rem 0 .4rem}
+/* The summary centered on its bar: the three numbers, and the keys below. */
+.an-sum .ana-nums{justify-content:center}
+.an-sum .depthkeys{justify-content:center}
+/* The keys in two even rows, aligned in columns; the filter row and the cards exactly as wide as the bar above them. */
+.an-sum .depthkeys{display:grid;grid-template-columns:repeat(var(--cols,3),auto);justify-content:center;column-gap:1.4rem;row-gap:.35rem}
+.an-page .an-qlist{padding-inline:0}
+.an-page .an-qfilter{display:flex;justify-content:space-between;align-items:center;gap:.6rem;width:100%}
+.an-page .an-qfilter .filtersearch{flex:1 1 auto;max-width:none;width:auto}
+/* The Queue button's dot: a run finished that the queue page has not shown yet. */
+#anqueuebtn{position:relative}
+#anqueuebtn.an-news::after{content:'';position:absolute;top:5px;right:5px;width:8px;height:8px;border-radius:50%;background:var(--accent)}
+
+/* The Long lines move box, as narrow as two digits need. */
+.an-optctl .an-num{width:4.2rem;font:inherit;font-size:.85rem;border-radius:7px;padding:3px 8px;
+  color:var(--fg);background:var(--card);border:1px solid var(--line);text-align:center}
+/* The depth bar and the second-best bar, each with its name on its left. */
+.an-second{display:grid;grid-template-columns:7rem 1fr;align-items:center;gap:.55rem .8rem;margin:.2rem 0 .3rem}
+.an-second .pop-h{margin:0}
+/* The queue, a section under the decks. */
+.an-qsect{margin-top:1.6rem}
+.an-qsect > .sectionhead{margin:0 0 .5rem}
+/* The depth keys flow in lines of their own width (in the 528 px column a grid would break
+   "d36 263 (7%)" in two). */
+.an-sum .depthkeys{display:flex;flex-wrap:wrap;justify-content:center;column-gap:1.1rem;row-gap:.35rem}
+.an-sum .depthkeys > span{white-space:nowrap}
+/* On a narrow window the search would run off the screen; it wraps onto a line of its own. */
+.an-page .an-qfilter{flex-wrap:wrap}
+.an-page .an-qfilter .filtersearch{flex:1 1 14rem;min-width:0}
+/* On a narrow window the dialog's rows would squeeze into three columns and the names
+   wrap ("Better / moves"). The name keeps its line; the control goes under it, at the right. */
+.an-opt{flex-wrap:wrap;row-gap:.3rem}
+.an-optlbl{white-space:nowrap}
+.an-optctl{margin-left:auto;flex-wrap:wrap;justify-content:flex-end;text-align:right}
+.an-page .an-qfilter{justify-content:center}
+#desktopengine .an-row{padding-inline:4px}
+/* One height for a row's controls in the Analyze dialog: the On/Off switch, the selects and the
+   move box, so the switch is not a thin strip beside a tall select. */
+.an-optctl select,.an-optctl .an-num,.an-optctl .seg button{height:32px;box-sizing:border-box}
+.an-optctl .seg button{padding:0 12px;display:inline-flex;align-items:center}

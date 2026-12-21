@@ -1,0 +1,19 @@
+/* Prepared bookmark analysis. Desktop-only, like analyze.css. */
+.prep-icon{width:1em;height:1em;display:inline-block;vertical-align:-.15em}
+/* On the card, after the kind: the gauge and the depth, in the accent while it is used. */
+.bm-prep{display:inline-flex;align-items:center;gap:.2rem;font-size:.72rem;font-weight:600;
+  color:var(--accent);white-space:nowrap}
+.bm-prep.stale{color:var(--muted)}
+/* On the Analyze screen, under the subtitle: one line, the two buttons at its end. */
+.prep-row{display:flex;align-items:center;justify-content:center;gap:.6rem;flex-wrap:wrap;
+  font-size:.82rem;color:var(--muted);margin:-.2rem 0 .5rem}
+.prep-badge{display:inline-flex;align-items:center;gap:.2rem;font-weight:600;color:var(--accent)}
+.prep-badge.stale{color:var(--muted)}
+/* .bar .spacer is 2.6rem wide (it balances the back button); this one holds a labeled button. */
+.bar .spacer.prep-cell{width:auto;display:flex;justify-content:flex-end}
+#bmprepbtn{white-space:nowrap}
+.prep-side .navicon{color:var(--accent)}
+
+/* The label stays on a narrow window: the lone gauge looked like the top bar's Analysis button. */
+#bmprepbtn .hdrtext{display:inline}
+#bmprepbtn{gap:.4rem}

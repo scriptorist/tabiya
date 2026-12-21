@@ -1,0 +1,43 @@
+/* The desktop's top bar: see topbar.js. 44 px, the window buttons' height. */
+:root.has-topbar body{padding-top:44px}
+.topbar{position:fixed;top:0;left:0;right:0;height:44px;z-index:15;display:flex;align-items:center;
+  justify-content:space-between;gap:1rem;padding:0 .6rem;
+  /* The window buttons sit over the right end: their width is kept free. */
+  padding-right:calc(100vw - env(titlebar-area-x, 0px) - env(titlebar-area-width, 100vw) + .6rem);
+  background:var(--bg);border-bottom:1px solid var(--line);-webkit-app-region:drag;user-select:none}
+.topbar button,.topbar a,.topbar input,.topbar select{-webkit-app-region:no-drag}
+/* "Tabiya" on the window's exact middle, whatever is on either side. */
+.tb-title{position:absolute;left:50vw;transform:translateX(-50%);font-weight:650;font-size:.95rem;
+  letter-spacing:.01em;pointer-events:none}
+.tb-left{display:flex;align-items:center;gap:.5rem;min-width:0;max-width:calc(50% - 4.5rem)}
+.tb-trail{display:flex;align-items:center;gap:.25rem;min-width:0;
+  overflow:hidden;white-space:nowrap}
+.tb-home{display:inline-flex;align-items:center;justify-content:center;width:32px;height:30px;min-height:0;
+  padding:0;border-radius:8px;background:none;border:1px solid transparent;color:var(--muted);cursor:pointer;flex:none}
+.tb-home:hover{color:var(--fg);background:var(--raised)}
+.tb-home.on{color:var(--fg)}
+/* Back: a top-bar button like Settings, its word dropped when the bar is crowded. */
+.topbar .tb-back{display:inline-flex;align-items:center;gap:.3rem;width:auto;padding:0 .6rem 0 .4rem}
+.topbar .tb-back .hdricon, .topbar .tb-back svg{width:17px;height:17px}
+.tb-right{display:flex;align-items:center;gap:.35rem;flex:none}
+.topbar .hdrbtn{min-height:0;height:32px;padding:0 .6rem;font-size:.85rem}
+.topbar .tb-settings{display:inline-flex;align-items:center;gap:.4rem;width:auto}
+.topbar .tb-settings .hdricon{width:17px;height:17px}
+/* Each page's own header: Back, the home button and the title go; the rest stays. */
+:root.has-topbar #app > section > header.bar .tb-gone{display:none!important}
+:root.has-topbar #app > section > header.bar.tb-empty{display:none}
+.topbar.tb-compact .hdrtext{display:none}
+.topbar.tb-compact .hdrbtn{padding:0 .5rem}
+.topbar.tb-notitle .tb-title{visibility:hidden}
+/* Bookmarks keeps one thing in its header, "Analyze bookmarks": centered on the page, since
+   the top bar takes Back and the title from either side of it. */
+:root.has-topbar #bookmarks > header.bar:not(.tb-empty){display:flex;justify-content:center}
+.topbar .tb-settings{line-height:normal}
+/* Otherwise the window's scrollbar starts at the window's top, under the bar; its track
+   starts below the bar instead. The track margin needs the webkit
+   scrollbar, which Chromium only uses when the standard scrollbar-width/-color are unset. */
+:root.has-topbar{scrollbar-width:auto;scrollbar-color:auto}
+:root.has-topbar::-webkit-scrollbar-track{margin-top:44px}
+/* #app is a full window tall; under the bar's 44 px that made every page scroll by 44 px,
+   so even an empty queue showed a scrollbar. */
+:root.has-topbar #app{min-height:calc(100vh - 44px)}

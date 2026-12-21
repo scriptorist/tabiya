@@ -1,0 +1,754 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Tabiya</title>
+</head>
+<body>
+  <div id="app">
+
+    <!-- ---------- Welcome: the folder gate ----------
+         ONE screen: on first launch the app shows only this screen, and nothing else can be done or seen until a folder is
+         chosen. So it is shown whenever there is no folder — a fact about the folder, not a remembered visit, so it needs no
+         seen-flag — and it has no "Later": there is nothing to look at without one. -->
+    <section id="intro" hidden>
+      <!-- Three children like every other .bar (a 1fr auto 1fr grid): with the
+           title alone it would sit in the first track, left of center. -->
+      <header class="bar">
+        <span></span>
+        <h1>Tabiya</h1>
+        <span></span>
+      </header>
+      <div class="introbody">
+        <h2>Your repertoire is a folder.</h2>
+        <p class="msg">Tabiya reads the PGN files in one folder you choose. There is nothing to import.</p>
+        <p class="msg">Lay the folder out like this, one opening per folder:</p>
+        <!-- EMPTY ON PURPOSE. Every .folderexample on any screen is filled from the
+             one FOLDER_EXAMPLE constant in main.js, because this picture is the answer
+             to "how do I lay it out?" and it has to be the SAME picture in all three
+             places it is asked. -->
+        <pre class="folderexample"></pre>
+        <p class="msg">Every opening folder becomes a deck. Edit a PGN in your preferred PGN application or text editor, and Tabiya picks up the change the next time you open it.</p>
+        <p class="msg">To use it on more than one device, use your preferred syncing provider (e.g., Syncthing, Dropbox, Google Drive, Nextcloud).</p>
+        <p class="msg">Your progress, settings and bookmarks are saved as hidden files inside the folder, so they travel with your PGNs.</p>
+        <p class="msg">Tabiya checks every change before it writes, but always remember to keep backups of your repertoire folder.</p>
+      </div>
+      <button id="introchoose" class="wide pill cta tall">Choose folder</button>
+      <p id="intromsg" class="msg center"></p>
+    </section>
+
+    <!-- ---------- Home ---------- -->
+    <section id="home">
+      <header class="bar">
+        <h1>Tabiya</h1>
+        <!-- The two standing doors off the home screen, in the header left of the Settings
+             cog, on both platforms: icon and text on the desktop, icon only on the phone
+             (Bookmarks with its count).
+
+             DRAWN PATHS, NOT EMOJI, and that is the whole point of the two `svg`s
+             below. Emoji characters here would repeat the mistake the cog's note
+             describes: a glyph renders as a thin outline on one device and a color emoji
+             on the next, and at this size neither reads as a control.
+
+             The label is one hidden span, not two buttons: the text appears only where
+             there is room for it (see .hdrtext), so the phone shows icons and a count and
+             the desktop shows icons and words. The COUNT is not decoration — it is what
+             keeps an icon readable as something countable, and it stays on both. -->
+        <button id="bookmarksbtn" class="ghost icon hdrbtn" title="Bookmarks"
+                aria-label="Bookmarks" hidden>
+          <svg class="hdricon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            <path fill="currentColor" d="M6.5 2h11a1.5 1.5 0 0 1 1.5 1.5V22l-7-4.2L5 22V3.5A1.5 1.5 0 0 1 6.5 2Z"/>
+          </svg>
+          <span class="hdrtext">Bookmarks</span>
+          <span id="bookmarkscount" class="hdrcount"></span>
+        </button>
+        <button id="statsbtn" class="ghost icon hdrbtn" title="Learning"
+                aria-label="Learning" hidden>
+          <svg class="hdricon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            <path fill="currentColor" d="M3.5 19h17a1 1 0 0 1 0 2h-17a1 1 0 0 1 0-2Z"/>
+            <path fill="currentColor" d="M5 11h3v6H5zM10.5 6h3v11h-3zM16 9h3v8h-3z"/>
+          </svg>
+          <span class="hdrtext">Learning</span>
+        </button>
+        <!-- A drawn cog rather than U+2699: the character renders as a thin outline on
+             one device and a color emoji on the next, and at this size neither reads
+             as the settings control. This is eight teeth and a hole, in currentColor. -->
+        <button id="gosettings" class="ghost icon" title="Settings" aria-label="Settings">
+          <svg class="cog" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            <path fill="currentColor" fill-rule="evenodd" d="M 22.72 9.53 L 22.72 14.47 L 19.94 14.05 L 19.07 16.16 L 21.33 17.83 L 17.83 21.33 L 16.16 19.07 L 14.05 19.94 L 14.47 22.72 L 9.53 22.72 L 9.95 19.94 L 7.84 19.07 L 6.17 21.33 L 2.67 17.83 L 4.93 16.16 L 4.06 14.05 L 1.28 14.47 L 1.28 9.53 L 4.06 9.95 L 4.93 7.84 L 2.67 6.17 L 6.17 2.67 L 7.84 4.93 L 9.95 4.06 L 9.53 1.28 L 14.47 1.28 L 14.05 4.06 L 16.16 4.93 L 17.83 2.67 L 21.33 6.17 L 19.07 7.84 L 19.94 9.95 Z M 15.5 12 A 3.5 3.5 0 1 0 8.5 12 A 3.5 3.5 0 1 0 15.5 12 Z"/>
+          </svg>
+        </button>
+      </header>
+
+      <!-- EVERYTHING THAT NEEDS ATTENTION SITS HERE, above the goal card. The rule: the
+           home screen says nothing unless something is wrong,
+           and when something is wrong it says it at the very top, not in a line at
+           the foot of the screen that nobody reads. -->
+
+      <!-- Shown ONLY while a sync is reading changed files: a launch
+           with nothing new stays silent, the "quiet screens" rule. -->
+      <p id="homeloading" class="msg center thinkline" hidden><span class="enginespin"
+         role="status" aria-label="Loading"></span><span>Loading the changes in your folder…</span></p>
+
+      <!-- Read-only folder = progress not being saved, the worst failure this app
+           has. Tapping it opens Settings. -->
+      <button id="homewarn" class="warnbanner" hidden></button>
+
+      <!-- What the last folder sync could not do: files that would not parse, moves
+           that would not play, decks that failed. Only problems — a sync that merely
+           worked is silent. -->
+      <p id="homeproblems" class="warnbanner" hidden></p>
+
+
+      <!-- Sync conflict copies. Its tap does not navigate: Tabiya cannot resolve a
+           conflict — only a keyboard can — so the useful thing is the list of paths,
+           right here, rather than a screen with nothing to press on it. -->
+      <button id="conflictsbtn" class="bmbanner warn" hidden></button>
+      <div id="conflictslist" class="conflicts" hidden></div>
+
+      <!-- Train all · Custom training: above the two cards, the same size. -->
+      <div id="homego" class="homego" hidden></div>
+
+      <!-- Today against the daily goal. Drawn only when a goal is set. -->
+      <div id="dailycard" class="dailycard" hidden></div>
+
+      <!-- The four numbers. NOT a button: a tile that opens a screen is an invisible door. -->
+      <div id="overview" hidden></div>
+
+      <!-- Deliberate: Bookmarks and History are reached from the HEADER only; do not add
+           a second door to them here. -->
+
+      <!-- Sticky. Every deck is in ONE list, whatever color it trains, so this
+           orders the whole thing rather than the inside of two fixed blocks; and
+           "Color" is a choice, not a rule. It is
+           the only option that groups, so it is the only one that draws headings.
+           Hidden while there is nothing to reorder. -->
+      <div id="setlist" hidden></div>
+
+      <div id="decksort" class="decksort" hidden>
+        <label for="decksortsel">Sort by</label>
+        <select id="decksortsel">
+          <option value="color">Color</option>
+          <option value="alpha">Name</option>
+          <option value="completion">Completion</option>
+          <option value="recent">Recently played</option>
+          <option value="analysis">Analysis</option>
+        </select>
+      </div>
+
+      <div id="decklist"></div>
+
+      <!-- Archived decks: folded at the foot, closed by default, each
+           with Explore and Restore. Outside #decklist on purpose: the desktop rebuilds that
+           list into two color columns. The <details> is static so it stays open across
+           the redraws a sync makes. -->
+      <details id="archived" class="archived" hidden>
+        <summary>Archived · <span id="archivedcount">0</span></summary>
+        <p class="hint">Not trained and not counted. Their progress is kept: Restore brings a deck back as it was.</p>
+        <div id="archivedlist"></div>
+      </details>
+
+      <!-- Both empty states carry the layout picture as a visual aid. -->
+      <!-- Nothing here asks to be pressed: there is no sync button. -->
+      <div id="homeempty" hidden>
+        <!-- ONE LINE. .msg is white-space:pre-line, so a newline here is a hard
+             line break on the phone, and the paragraph would wrap mid-sentence. -->
+        <p class="msg">The folder has no decks yet. Add <code>White/&lt;Opening&gt;/*.pgn</code> or <code>Black/&lt;Opening&gt;/*.pgn</code> files to it and they appear the next time you open Tabiya.</p>
+        <pre class="folderexample"></pre>
+      </div>
+      <!-- Only ever what a tap on this screen produced — a migration result, or a
+           failure with nowhere else to go. Folder-sync problems are the banner at the top. -->
+      <p id="homemsg" class="msg"></p>
+    </section>
+
+    <!-- ---------- Deck detail ---------- -->
+    <section id="deck" hidden>
+      <header class="bar">
+        <button id="deckback" class="ghost back">&larr;</button>
+        <h2 id="decktitle"></h2>
+        <span class="spacer"></span>
+      </header>
+      <!-- The deck page is for exploring the deck, its basic stats, and
+           Archive / Reset / Delete, nothing else. Train is on Home, Analyze on the
+           Analysis page, the bookmarks on the Bookmarks page (filter by deck), New moves in
+           Settings, the habit on the History page. Explore is the page's one call to action. -->
+      <button id="deckexplore" class="wide pill cta tall">Explore the repertoire</button>
+      <p id="decknote" class="msg center" hidden></p>
+      <div id="deckstats"></div>
+
+      <!-- No Re-sync button: launch and resume already call runSync(). Reset sits here,
+           beside Delete, not in the drill toolbar a thumb's width from the board. -->
+      <div class="deckactions">
+        <!-- Archive: out of training and off the home list, files and progress kept. It
+             reads "Restore" on an archived deck. -->
+        <button id="deckarchive" class="pill">Archive</button>
+        <button id="deckreset" class="pill">Reset progress</button>
+        <button id="deckdelete" class="pill danger">Delete</button>
+      </div>
+      <p id="deckmsg" class="msg"></p>
+    </section>
+
+    <!-- ---------- Review history ---------- -->
+    <section id="history" hidden>
+      <header class="bar">
+        <button id="historyback" class="ghost back">&larr;</button>
+        <h2 id="historytitle">Learning</h2>
+        <span class="spacer"></span>
+      </header>
+      <!-- History is the LEARNING page — the
+           waffle, the days ahead, the weeks and the deck table on top (the whole repertoire
+           only), then the day list with its range and filters. -->
+      <div id="learnstats" class="progressbody"></div>
+      <h2 id="historyhead" class="sectionhead">Day by day</h2>
+      <!-- The four totals, and the range they are totals OF. It governs the day list below
+           as well — one range for the screen, or the boxes and the list disagree. -->
+      <div id="historyrange" class="decksort">
+        <label for="historyrangesel">Last</label>
+        <select id="historyrangesel">
+          <option value="7">7 days</option>
+          <option value="14">2 weeks</option>
+          <option value="30">30 days</option>
+          <option value="90">3 months</option>
+          <option value="365">1 year</option>
+          <option value="all">All time</option>
+        </select>
+      </div>
+      <div id="historysummary" class="tiles"></div>
+      <div id="historylist"></div>
+      <p id="historyempty" class="msg" hidden>No reviews yet. The days you study will show up here.</p>
+    </section>
+
+    <!-- ---------- Bookmarks ---------- -->
+    <!-- Custom training: which decks one session across decks draws from. A PAGE, not an
+         overlay: an overlay would scroll the home screen behind it, hide its Learn button
+         and could not be ticked from the keyboard.
+         Learn first, so it is never below the fold; every deck ticked on the first visit. -->
+    <section id="pick" hidden>
+      <header class="bar">
+        <button id="pickback" class="ghost back">&larr;</button>
+        <h2 id="picktitle">Custom training</h2>
+        <span class="spacer"></span>
+      </header>
+      <div id="pickbody"></div>
+      <p id="picknote" class="treenote" hidden></p>
+    </section>
+
+    <section id="bookmarks" hidden>
+      <header class="bar">
+        <button id="bookmarksback" class="ghost back">&larr;</button>
+        <h2 id="bookmarkstitle">Bookmarks</h2>
+        <span class="spacer"></span>
+      </header>
+      <!-- One line each: .msg is white-space:pre-line, so a newline in the source is a
+           hard line break on screen. -->
+      <!-- No intro paragraph: the pages carry no explanations. -->
+      <!-- Shown only when the folder cannot be written. The list is files-based like the
+           progress: written automatically, read back automatically, and if the file is
+           not there, neither are the bookmarks. -->
+      <p id="bookmarkswarn" class="warntext" hidden></p>
+      <!-- The deck list's sort bar, with the bookmarks' own orders. Sticky, and
+           hidden while there is nothing to reorder. Options from BM.BOOKMARK_SORTS. -->
+      <div id="bookmarksort" class="decksort" hidden>
+        <label for="bookmarksortsel">Sort by</label>
+        <select id="bookmarksortsel">
+          <option value="color">Color &amp; opening</option>
+          <option value="severity">Eval (worst first)</option>
+          <option value="recent">Newest first</option>
+          <option value="kind">Kind of question</option>
+        </select>
+      </div>
+      <div id="bookmarklist"></div>
+      <p id="bookmarksempty" class="msg" hidden>Nothing bookmarked yet. When the engine finds a clearly better move during a drill, the button under the board adds it here.</p>
+      <p id="bookmarksmsg" class="msg"></p>
+    </section>
+
+
+    <!-- ---------- Drill ---------- -->
+    <section id="drill" hidden>
+      <header class="bar">
+        <button id="back" class="ghost back">&larr;</button>
+        <span id="drillcount"></span>
+        <!-- The daily goal, small, in the corner the back button balances: the home
+             screen's ring answers "am I done for today", and that is exactly the
+             question you have while drilling. The number inside is what is LEFT, not
+             the percentage — "9 to go" is the thing you act on. Empty (but still
+             holding its width) when no goal is set. -->
+        <span id="goalmini" class="spacer goalmini" role="button" tabindex="0"
+              aria-label="What the rings mean"></span>
+      </header>
+
+      <!-- Grows to fill what the header leaves, and centers its contents, so the
+           board sits in the middle of the screen instead of riding up against the top. -->
+      <div class="boardarea">
+        <!-- The row above the board holds, before an answer, the button that replays the
+             move which reached this position (only when the deck reaches it one way, see
+             showPrevMove()). No engine switch: the drill runs no engine. The row keeps its
+             height whether the button shows or not, so the board never moves. -->
+        <div id="enginebar" class="enginebar">
+          <button id="replaylast" class="replaylast gone" type="button"
+                  title="Play the move that reached this position again"><svg viewBox="0 0 24 24" class="bi" aria-hidden="true" focusable="false"><path d="M4 12a8 8 0 1 0 2.3-5.7L4 8.5"/><path d="M4 3.5v5h5"/></svg><span>Replay</span></button>
+          <!-- …and when there is no single last move to replay, the reason, in the same
+               slot: silence there is indistinguishable from a feature that is broken. -->
+          <span id="prevnote" class="prevnote gone"></span>
+          <!-- After an answer the two controls above are gone (display:none, not
+               hidden — see showPrevMove), so this slot is free. It is where a card
+               says its numbers came out of the eval store rather than a live search:
+               with Stockfish switched off there is no spinner and no thinking row, and
+               numbers appearing from nowhere would be the one thing on the card with
+               no explanation. -->
+          <span id="storednote" class="prevnote gone"></span>
+          <span id="enginegroup" class="enginegroup invisible">
+            <span id="enginespin" class="enginespin" role="status"
+                  aria-label="Stockfish is thinking" hidden></span>
+          </span>
+        </div>
+
+        <div id="board" class="cg-wrap"></div>
+        <!-- The prompt and the feedback share one line: the answer takes the prompt's place,
+             so nothing below moves. Across decks (.stacked off) the prompt names the opening
+             after the answer and keeps its own line. -->
+        <div id="promptstack" class="promptstack stacked">
+          <p id="prompt" class="prompt">Your move.</p>
+          <p id="feedback" class="feedback"></p>
+        </div>
+        <!-- Shown when the files hold two moves for this position. -->
+        <p id="clashnote" class="clashnote" hidden></p>
+        <!-- One reserved line for the PGN comments that reach this position, shown
+             WITH the feedback and never before the answer — a comment like "Plan:
+             Nc6, Bd6 and long castling" would hand you the card. Tapping it opens
+             the overlay with all of them, labeled by file. Height is reserved
+             either way so the board never moves. -->
+        <button id="commentline" class="commentline invisible" type="button"></button>
+        <!-- The candidate moves after an answer, one row each, worst first:
+               red   — the move you played, when it was not your line
+               green — your repertoire's move
+               blue  — Stockfish's move, whenever it is not one of the repertoire's
+             Every row carries the evaluation, so the gap between them is visible
+             rather than implied. Height is reserved for three rows so the board does
+             not jump between a one-row and a three-row answer. -->
+        <div id="candidates" class="candidates"></div>
+        <!-- What you can do about a disagreement: bookmark it, omit it, or a note
+             saying you already did one of those. Reserves its height for the same
+             reason #afterrow does. -->
+        <div id="markrow" class="markrow invisible"></div>
+        <!-- Always occupies its space; only its visibility is toggled. If it were
+             display:none the centered group would change height on every answer and
+             the board would jump up and down as you drill. -->
+        <div id="afterrow" class="invisible">
+          <button id="next" class="pill cta" type="button"><span>Next</span><svg viewBox="0 0 24 24" class="bi" aria-hidden="true" focusable="false"><path d="M9 6l6 6-6 6"/></svg></button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ---------- Compare — one board, two move columns ---------- -->
+    <!-- ONE board, on purpose: at 412px two boards land ~190px each and need a second
+         chessground per column, and per-instance leaks are how boards end up pinned
+         to width 0. Both columns play on the shared board; every move is tappable. -->
+    <section id="compare" hidden>
+      <header class="bar">
+        <button id="compareback" class="ghost back">&larr;</button>
+        <h2 id="comparetitle">Compare</h2>
+        <span class="spacer"></span>
+      </header>
+      <p id="comparesub" class="msg center"></p>
+      <!-- The desktop's "analyzed ahead" row (prepared.js), and its eval graph. -->
+      <div id="compareprep" class="prep-row" hidden></div>
+      <!-- The live eval, left; the material joins it on the right (material.js). -->
+      <div id="compareevalrow" class="enginebar evalrow">
+        <div id="compareeval" class="liveeval" hidden></div>
+      </div>
+      <div id="compareboard" class="cg-wrap"></div>
+      <div id="comparegraphbox" class="evalgraph" hidden><svg id="comparegraph" aria-label="Evaluation along the line"></svg><div class="egtip" hidden></div></div>
+      <div id="compareengine" class="enginepanel" hidden></div>
+
+      <!-- ---------- bookmark mode ----------
+           A live board, not two frozen engine lines. Hidden entirely in conflict mode,
+           which keeps the two columns below: the two screens answer different questions. -->
+      <div id="comparelive" hidden>
+        <p id="compareline" class="extendline"></p>
+        <p id="comparesay" class="msg center"></p>
+        <!-- At most three candidates and the user's line is never drawn twice: the engine's
+             best (green), its second (blue), and the repertoire move (orange) only when
+             it is neither of those. -->
+        <div id="comparepicks" class="extendpicks"></div>
+        <div id="comparenav" class="comparenav"></div>
+        <div id="comparenavacts" class="comparenav navacts"></div>
+      </div>
+
+      <div id="comparecols" class="comparecols"></div>
+      <div id="compareactions" class="btnrow compareactions"></div>
+      <p id="comparemsg" class="msg"></p>
+    </section>
+
+    <!-- ---------- Explore (the repertoire map) ----------
+         One re-entrant page, not a hierarchy of screens. A page is a POSITION, not a
+         path: two move orders that reach the same position show this same page, and
+         the page says so. Everything below is drawn from src/tree.js. -->
+    <section id="tree" hidden>
+      <header class="bar">
+        <button id="treeback" class="ghost back">&larr;</button>
+        <h2 id="treetitle"></h2>
+        <span class="spacer"></span>
+      </header>
+
+      <!-- The path you took to get here, each move tappable. The breadcrumb is the
+           only part of this screen that is about the path rather than the position. -->
+      <nav id="treecrumb" class="crumb"></nav>
+      <!-- The deck and its side, at the top of the desktop's left column (info at the top,
+           then the contextual options, as on the Analysis page). The phone's title already says it, so it is hidden there. -->
+      <div id="treeinfo" class="treeinfo"></div>
+
+      <div id="treeboard" class="cg-wrap treeboard"></div>
+
+      <!-- The board is live, so it needs somewhere to answer. It takes the status
+           line's slot rather than reserving one of its own: both are one line, so
+           nothing below them moves, and a line reserved on every page for a message
+           that appears on almost none is a line of a phone screen thrown away. -->
+      <p id="treenote" class="treenote" hidden></p>
+      <p id="treesay" class="msg center"></p>
+
+      <!-- The same comment line as the drill, and the same overlay behind it. It is
+           always visible here (there is no answer to give away on this screen), and it
+           is hidden only when the position has nothing a comment could hang on: the
+           very first page of a deck whose opponent moves first. See treeAnchor(). -->
+      <button id="treecomment" class="commentline" type="button" hidden></button>
+
+      <!-- A position reachable more than one way says so and lists the other routes.
+           Transpositions are first-class here; they are the reason the model is a
+           graph and not a tree. -->
+
+      <!-- Two of your OWN moves at one position: an inconsistency already in the
+           repertoire, not an alternative. Flagged, never collapsed into a warning,
+           and it does not block navigation. -->
+      <button id="treeconflict" class="bmbanner warn" hidden></button>
+
+      <div id="treerows" class="treerows"></div>
+      <!-- Stockfish's verdict on the user's move (the same rows as the drill): best move,
+           the user's move, and the runner-up when the user's move is not it. Asked for,
+           information, not an edit: the files hold ONE reply per position. -->
+      <div id="treemorelist" class="treerows"></div>
+
+      <!-- A page with nothing branching below it: the whole line, the current move
+           highlighted, and ‹ › to walk it. Shown INSTEAD of the rows. -->
+      <div id="treeline" class="treeline" hidden></div>
+      <p id="treeempty" class="msg" hidden>The line ends here — nothing in your files continues from this position.</p>
+      <!-- Lock / Unlock your move at this position: desktop only, and a lock runs
+           a search first, so it records an eval and a depth like ✓ Keep does. -->
+      <!-- The position's tools in ONE row of pills: More moves, Lock,
+           Analyze, the same width each. #treelock is display:contents, so its buttons sit in the
+           row; on the desktop the row moves to the foot of the left column (wide.js). -->
+      <div id="treetools" class="treetools">
+        <button id="treemore" class="ghost tool" type="button" hidden></button>
+        <div id="treelock" class="treelock" hidden></div>
+      </div>
+
+      <div id="treeacts" class="treeactions">
+        <button id="treepractice" class="wide">Practice this variant</button>
+        <button id="treeaddset" class="wide ghost" type="button"><svg viewBox="0 0 24 24" class="bi"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg><span>Add to custom training</span></button>
+      </div>
+    </section>
+
+    <!-- ---------- Trim: a long line, or a rarely played one ---------- -->
+    <section id="trim" hidden>
+      <header class="bar">
+        <button id="trimback" class="ghost back">&larr;</button>
+        <h2 id="trimtitle">Trim</h2>
+        <span class="spacer"></span>
+      </header>
+      <p id="trimname" class="msg center bmname"></p>
+      <p id="trimsub" class="msg center"></p>
+      <div id="trimprep" class="prep-row" hidden></div>
+      <div id="trimevalrow" class="enginebar evalrow">
+        <div id="trimeval" class="liveeval" hidden></div>
+      </div>
+      <div id="trimboard" class="cg-wrap"></div>
+      <div id="trimgraphbox" class="evalgraph" hidden><svg id="trimgraph" aria-label="Evaluation along the line"></svg><div class="egtip" hidden></div></div>
+      <div id="trimengine" class="enginepanel" hidden></div>
+      <div id="trimline" class="trimline"></div>
+      <p id="trimsay" class="msg center"></p>
+      <div id="trimactions" class="btnrow trimactions"></div>
+      <div id="trimmsg" class="msg"></div>
+      <!-- Under the board, as on the Analyze screen: Next and Delete bookmark, not above
+           the board, on the phone. The desktop moves both into its sidebar (wide.js). -->
+      <div id="trimnav" class="comparenav"></div>
+      <div id="trimnavacts" class="comparenav navacts"></div>
+    </section>
+
+    <!-- ---------- Settings ---------- -->
+    <section id="settings" hidden>
+      <header class="bar">
+        <button id="settingsback" class="ghost back">&larr;</button>
+        <h2>Settings</h2>
+        <span class="spacer"></span>
+      </header>
+
+      <!-- ONE SENTENCE ON THE SCREEN, the rest behind the ?. Each option shows a very
+           brief description (one sentence at most, and only if the option is not clear);
+           a ? icon opens more information.
+
+           So every .helptext block below is hidden markup, not dead markup: the ?
+           button beside its legend copies it into the help overlay at the foot of
+           this file. Long explanations live there, where they cost nothing until
+           they are asked for. Do not promote one onto the screen. -->
+
+      <fieldset class="field" id="syncfield">
+        <legend>Repertoire folder
+          <button class="qmark" type="button" data-help="help-folder"
+                  aria-label="About the repertoire folder">?</button></legend>
+        <p id="syncstatus" class="msg"></p>
+        <!-- No "Sync now" button: it would be a third door to the runSync() that launch and
+             resume already call, and a sync tool plus the automatic re-read cover it. -->
+        <div class="btnrow">
+          <button id="syncpick" class="pill sm">Choose folder</button>
+          <button id="syncforget" class="pill sm">Forget</button>
+        </div>
+        <p id="syncmsg" class="msg"></p>
+        <div class="helptext" id="help-folder" hidden>
+          <!-- Deliberate: one paragraph only, with a picture of the layout. -->
+          <p>Point Tabiya at a folder laid out as <code>White/Opening name/…</code>
+            and <code>Black/Opening name/…</code>. Each opening folder becomes a deck.</p>
+          <div class="helptree" aria-label="Example of a repertoire folder"><div>📁 My repertoire</div><div class="t1">📁 White</div><div class="t2">📁 Caro-Kann <span class="tdeck">deck</span></div><div class="t3">📄 Advance.pgn</div><div class="t3">📄 Two Knights.pgn</div><div class="t2">📁 French <span class="tdeck">deck</span></div><div class="t3">📄 French.pgn</div><div class="t1">📁 Black</div><div class="t2">📁 Leningrad Dutch <span class="tdeck">deck</span></div><div class="t3">📄 Leningrad.pgn</div></div>
+        </div>
+      </fieldset>
+
+      <fieldset class="field">
+        <legend>Encoding
+          <button class="qmark" type="button" data-help="help-encoding"
+                  aria-label="About the encoding">?</button></legend>
+        <label class="acc"><span class="name">PGN files</span>
+          <select id="pgnencoding">
+            <option value="utf8">Always convert to UTF-8</option>
+            <option value="keep">Keep Windows-1252</option>
+          </select>
+        </label>
+        <div class="helptext" id="help-encoding" hidden>
+          <p>UTF-8 is recommended: it is the standard today and can hold any character.</p>
+        </div>
+      </fieldset>
+
+      <fieldset class="field">
+        <legend>Theme</legend>
+        <div class="acc"><span class="name">Colors</span>
+          <span class="seg radioseg">
+            <label><input type="radio" name="theme" value="dark" /> Dark</label>
+            <label><input type="radio" name="theme" value="light" /> Light</label>
+            <label><input type="radio" name="theme" value="system" /> System</label>
+          </span></div>
+      </fieldset>
+
+      <!-- The button under every board copies the FEN, or opens the
+           position in Lichess's analysis board in the browser. Off (Copy FEN) by default. -->
+      <fieldset class="field">
+        <legend>Boards</legend>
+        <div class="acc"><span class="name">Under the board</span>
+          <span class="seg radioseg">
+            <label><input type="radio" name="boardlink" value="fen" /> Copy FEN</label>
+            <label><input type="radio" name="boardlink" value="lichess" /> Open in Lichess</label>
+          </span></div>
+      </fieldset>
+
+      <fieldset class="field" data-tab="Training">
+        <legend>Daily goal</legend>
+        <label class="acc"><span class="name">Moves a day</span>
+          <input id="dailytarget" type="number" min="0" max="999" step="5" inputmode="numeric" />
+        </label>
+      </fieldset>
+
+      <!-- A RATE, never a daily quota: it scales with the session instead of the
+           clock, so a short sitting is not punished and a long one is not capped. -->
+      <fieldset class="field" data-tab="Training">
+        <legend>New moves
+          <button class="qmark" type="button" data-help="help-newmix"
+                  aria-label="About new moves">?</button></legend>
+        <!-- ONE order for every deck, set here only. -->
+        <label class="acc"><span class="name">Order</span>
+          <select id="learnmode">
+            <option value="progressive">Progressive</option>
+            <option value="random">Random</option>
+            <option value="line">Sequential</option>
+          </select>
+        </label>
+        <label class="acc"><span class="name">In every 10 moves</span>
+          <select id="newmix"></select>
+        </label>
+        <div class="helptext" id="help-newmix" hidden>
+          <p>New moves are spread through the session instead of waiting behind every
+            review that is due, so a deck with forty reviews waiting still gives you new
+            moves.</p>
+          <p>For example, at <b>2</b> in every 10, you answer four reviews, then one new
+            move, then four more reviews and another new move. A session never opens on a
+            new move, and only the order changes: the same moves are due.</p>
+          <p>At <b>0</b>, you see every review first and new moves only after them. A
+            higher number gets you through your repertoire faster, but each new move comes
+            back as a review a few days later: 30 new moves today means about 30 more
+            reviews later in the week.</p>
+        </div>
+      </fieldset>
+
+      <!-- `lineMode`, an older setting, is read as the fallback when `learnMode` is not set. -->
+
+      <!-- One switch for every device: it travels in the folder like the rest, so
+           a tour seen on the desktop is not shown again on the phone. Turning it back ON
+           is the point of it being here — otherwise "hide the tips" is a one-way door. -->
+      <fieldset class="field">
+        <legend>Tips</legend>
+        <div class="acc"><span class="name">Show tips</span>
+          <input id="showtips" type="checkbox" />
+        </div>
+      </fieldset>
+
+      <!-- Hidden entirely on a shell with no engine and nothing to offer instead: the
+           phone has no Stockfish at all, and every control in here would be a
+           control over nothing. -->
+      <fieldset class="field" id="enginefield" data-tab="Analysis">
+        <legend>Engine</legend>
+        <!-- No "Stockfish" on/off switch: the drill runs no engine. -->
+        <!-- Filled by a shell that has more than one engine to offer (the desktop
+             picks a Stockfish binary here); empty, and invisible, on the phone. -->
+        <div id="engineextra"></div>
+        <!-- Shown on a shell that COULD have an engine but has none configured — the
+             desktop before a Stockfish is chosen. The phone never sees it: the whole
+             fieldset is gone there. -->
+        <p id="engineneeded" class="warntext" hidden></p>
+        <label class="acc"><span class="name">Search depth</span>
+          <!-- Options are built in renderSettings from E.depthChoices(): the range is
+               the shell's, and a phone and a desktop do not offer the same one. -->
+          <select id="enginedepth"></select>
+        </label>
+        <!-- The length "Get best until move" offers, and the
+             overnight "Analyze bookmarks" prepares, in two numbers instead of a fixed rule. -->
+        <label class="acc"><span class="name">Best until move
+          <button class="qmark" type="button" data-help="help-anaplus"
+                  data-title="Best until move" aria-label="About Best until move">?</button></span>
+          <input id="anamin" type="number" min="2" max="99" step="1" inputmode="numeric" />
+          <span class="unit">or your move +</span>
+          <input id="anaplus" type="number" min="1" max="40" step="1" inputmode="numeric" />
+        </label>
+        <div class="helptext" id="help-anaplus" hidden>
+          <p>How far <b>Best until move</b> plays on the Review screen. The first number is
+            your cut point, and the two together are the ceiling (15 + 5 = 20). A line
+            ending before move 15 goes to 15; one ending at 15 to 19 goes to 20.</p>
+          <p>Past the ceiling the button only appears on a line you approved, by locking
+            one of your moves past it (<svg viewBox="0 0 24 24" class="bi ico-inline" aria-hidden="true" focusable="false"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>, as <b>Keep</b> does on a Long line); there it plays
+            the second number of moves more.</p>
+          <p>On the Bookmarks page, <b>Analyze bookmarks</b> prepares ahead: up to 15 for a
+            line ending at move 10 or earlier, up to 20 for one ending at 11 to 19, so the
+            second step doesn’t make you wait. When the moves you ask for weren’t prepared,
+            Tabiya asks: add them to the queue (the line is saved, and an <b>Extend the
+            line</b> bookmark waits for the next <b>Analyze bookmarks</b>), or analyze them
+            now.</p>
+        </div>
+      </fieldset>
+
+      <!-- No "Re-read my PGN files" button, for the same reason as "Sync now": a file
+           the app has not noticed is the app's problem, not something to ask the user to
+           press. The automatic scan re-reads any
+           deck whose files changed; this fieldset is what it found. -->
+      <!-- "Bookmark lines longer than" is not here: it is a row of the Analyze decks dialog. -->
+      <fieldset class="field" data-tab="Analysis">
+        <legend>Line length</legend>
+        <label class="acc"><span class="name">Warn before saving a line that ends before move</span>
+          <input id="shortline" type="number" min="0" max="99" step="1" inputmode="numeric" />
+        </label>
+      </fieldset>
+
+      <!-- The pawns behind ?! / ? / ?? in the move lists (as Enodare's Verdicts). -->
+      <fieldset class="field" data-tab="Analysis">
+        <legend>Move symbols</legend>
+        <label class="acc"><span class="name">Inaccuracy ?!</span>
+          <input id="nag-inaccuracy" type="number" min="0.1" max="10" step="0.1" inputmode="decimal" />
+          <span class="unit">pawns</span></label>
+        <label class="acc"><span class="name">Mistake ?</span>
+          <input id="nag-mistake" type="number" min="0.1" max="10" step="0.1" inputmode="decimal" />
+          <span class="unit">pawns</span></label>
+        <label class="acc"><span class="name">Blunder ??</span>
+          <input id="nag-blunder" type="number" min="0.1" max="10" step="0.1" inputmode="decimal" />
+          <span class="unit">pawns</span></label>
+        <div class="acc"><span class="name"></span><button id="nagdefaults" class="pill sm" type="button">Default values</button></div>
+      </fieldset>
+
+      <!-- Files a Delete empties go to the folder's .trash. -->
+      <fieldset class="field">
+        <legend>Trash</legend>
+        <label class="acc"><span class="name">Delete files in the trash after
+          <button class="qmark" type="button" data-help="help-trash"
+                  data-title="Trash" aria-label="About the trash">?</button></span>
+          <input id="trashdays" type="number" min="0" max="999" step="1" inputmode="numeric" />
+          <span class="unit">days</span>
+        </label>
+        <!-- The explanation behind a ?, like the depth's. -->
+        <div class="helptext" id="help-trash" hidden>
+          <p>Files Tabiya removes go to the .trash folder in your repertoire folder first.
+            Set it to 0 to keep them until you empty it yourself.</p>
+        </div>
+      </fieldset>
+
+      <fieldset class="field">
+        <legend>Decisions in your PGNs</legend>
+        <p id="scanstatus" class="msg"></p>
+      </fieldset>
+
+      <p id="settingsmsg" class="msg"></p>
+      <!-- The running version, so "is the new thing broken?" and "am I running the
+           build with the new thing in it?" stop being the same symptom. Read at BUILD
+           time out of android/app/build.gradle (see vite.config.js), which is the file
+           that decides both numbers. -->
+      <p class="hint version"><b id="versionname"></b> <span id="versionbuild"></span></p>
+    </section>
+
+    <!-- ---------- Help overlay ---------- -->
+    <!-- What every ? on the Settings screen opens. One overlay, filled from the
+         .helptext block the button names — so the long text is written next to the
+         control it explains, and only ever drawn when it is asked for. -->
+    <!-- The home screen's Learning and Analysis popups: filled by openStats. -->
+    <div id="statsoverlay" class="overlay" hidden>
+      <div class="overlaycard statscard">
+        <div class="overlayhead">
+          <h3 id="statstitle"></h3>
+          <button id="statsclose" class="ghost" type="button" aria-label="Close">&#10005;</button>
+        </div>
+        <div id="statsbody"></div>
+      </div>
+    </div>
+    <div id="helpoverlay" class="overlay" hidden>
+      <div class="overlaycard">
+        <div class="overlayhead">
+          <h3 id="helptitle"></h3>
+          <button id="helpclose" class="ghost" type="button" aria-label="Close">&#10005;</button>
+        </div>
+        <div id="helpbody" class="helpbody"></div>
+      </div>
+    </div>
+
+    <!-- ---------- Ring key ---------- -->
+    <!-- What a tap on the drill header's rings opens: the phone has no hover,
+         so the tooltip the desktop shows never appears there. Tap anywhere to close. -->
+    <div id="ringkey" class="overlay" hidden>
+      <div class="overlaycard">
+        <div class="overlayhead"><h3>Today</h3></div>
+        <ul id="ringkeylist" class="ringkey"></ul>
+      </div>
+    </div>
+
+    <!-- ---------- Comment overlay ---------- -->
+    <!-- An overlay rather than an in-flow expansion, so the board never moves. -->
+    <!-- Comments: the one place Tabiya edits what the USER wrote rather
+         than what the app decided. Only the prose is ever touched: the machinery in
+         the same braces ([%tab] above all) is lifted out and put back, so deleting a
+         note can never delete a decision. -->
+    <div id="commentoverlay" class="overlay" hidden>
+      <div class="overlaycard">
+        <div class="overlayhead">
+          <h3>Comments</h3>
+          <button id="commentclose" class="ghost" type="button" aria-label="Close">&#10005;</button>
+        </div>
+        <div id="commentlist"></div>
+        <p id="commentmsg" class="msg"></p>
+      </div>
+    </div>
+
+  </div>
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>
