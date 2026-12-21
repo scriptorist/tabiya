@@ -9,6 +9,28 @@ Analyze on the desktop, drill on the go:
 - **Desktop (Windows, macOS and Linux)**: analyze your decks with Stockfish, improve your lines, make your choices, ask your AI assistant questions through the MCP server, and… drill, drill, drill!
 - **Android**: a companion for drilling on the go (no analysis, just spaced repetition).
 
+## Download
+
+Get the latest version from [Releases](https://github.com/scriptorist/tabiya/releases/latest):
+
+| System | File |
+|---|---|
+| Windows | `Tabiya-…-win-x64.exe` |
+| macOS (Apple silicon) | `Tabiya-…-mac-arm64.dmg` |
+| macOS (Intel) | `Tabiya-…-mac-x64.dmg` |
+| Linux (Debian, Ubuntu) | `Tabiya-…-linux-amd64.deb` |
+| Linux (any) | `Tabiya-…-linux-x86_64.AppImage` |
+| Android | `Tabiya-…-android.apk` |
+
+The apps aren't signed by Apple or Microsoft, so the first launch needs one extra step:
+
+- **Windows**: if SmartScreen says "Windows protected your PC", click **More info › Run anyway**.
+- **macOS**: right-click Tabiya in Applications and choose **Open**, then **Open** again. If macOS still refuses, go to **System Settings › Privacy & Security** and click **Open Anyway**.
+- **Linux**: make the AppImage executable (`chmod +x Tabiya-*.AppImage`), or install the `.deb` with `sudo apt install ./Tabiya-*.deb`.
+- **Android**: allow your browser or file manager to install unknown apps when Android asks.
+
+Then get Stockfish (see [Getting Stockfish](#getting-stockfish)) to analyze your decks.
+
 ## How to use it
 
 **1. Make a folder for your repertoire.** One folder for White, one for Black, and one folder per opening inside them:
