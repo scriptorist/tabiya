@@ -983,6 +983,8 @@ legend .qmark { position:relative; top:-1px; }
   font-size:.72rem; background:var(--accent); color:var(--on-accent); }
 .helpbody ul { margin:0 0 .7rem; padding-left:1.2rem; font-size:.9rem; line-height:1.5; color:var(--fg); }
 .helpbody li { margin:.2rem 0; }
+.helpbody .notices { margin:.7rem 0 0; white-space:pre-wrap; overflow-wrap:anywhere;
+  font-family:inherit; font-size:.8rem; line-height:1.45; color:var(--fg); }
 /* A tip's text with bold UI names and a short list. */
 .tiptext b { font-weight:700; color:var(--accent); }   /* a UI name: bold, in the accent */
 .tiptext ul { margin:.3rem 0 0; padding-left:1.1rem; }

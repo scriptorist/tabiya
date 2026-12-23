@@ -13591,6 +13591,18 @@ $('settings').addEventListener('click', e => {
   const btn = e.target.closest('.qmark');
   if(btn) openHelp(btn);
 });
+// The notices of everything Tabiya is built on: their licenses ask for them to travel with
+// the app. The text is loaded only when asked for.
+$('licenses').addEventListener('click', async () => {
+  const { default: text } = await import('../../THIRD-PARTY-NOTICES.txt?raw');
+  $('helptitle').textContent = 'Open-source licenses';
+  const pre = document.createElement('pre');
+  pre.className = 'notices';
+  pre.textContent = text;
+  clear($('helpbody')).appendChild(pre);
+  $('helpoverlay').hidden = false;
+  $('helpoverlay').querySelector('.overlaycard').scrollTop = 0;
+});
 $('helpclose').addEventListener('click', () => { $('helpoverlay').hidden = true; });
 $('helpoverlay').addEventListener('click', e => {
   if(e.target === $('helpoverlay')) $('helpoverlay').hidden = true;

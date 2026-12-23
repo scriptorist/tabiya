@@ -52,6 +52,9 @@ jobs:
           # electron publishes no postinstall script, so its binary is fetched here.
           node node_modules/electron/install.js
 
+      - name: Every bundled library is in the third-party notices
+        run: node make-notices.mjs --check
+
       - name: Pick this system's Stockfish
         id: sf
         run: |

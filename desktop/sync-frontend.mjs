@@ -28,6 +28,9 @@ for (const dir of ['src', 'public']) {
   if (existsSync(join(SRC, dir))) cpSync(join(SRC, dir), join(APP, dir), { recursive: true });
 }
 
+// The notices and the license: the app shows the first, the installers carry both.
+for (const file of ['THIRD-PARTY-NOTICES.txt', 'LICENSE']) cpSync(join(SRC, '..', file), join(HERE, file));
+
 // Two rewrites of index.html, both checked, because a replace that silently matches
 // nothing is how a copy quietly loses a feature.
 //

@@ -28,6 +28,6 @@ export default defineConfig(({ command }) => {
     __APP_VERSION__: JSON.stringify(pkg.version),
     __APP_BUILD__: JSON.stringify(String(pkg.tabiyaBuild ?? 1))
   },
-  server: { port: 5174 }                        // 5173 is the Android app's dev server
+  server: { port: 5174, fs: { allow: ['..'] } } // 5173 is the Android app's dev server
   };
 });

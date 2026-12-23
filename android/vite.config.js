@@ -26,6 +26,7 @@ export default defineConfig(({ command }) => {
   return {
   base: './',
   build: { outDir: 'dist' },
+  server: { fs: { allow: ['..'] } },            // THIRD-PARTY-NOTICES.txt is one level up
   define: {
     __APP_VERSION__: JSON.stringify(versionName),
     __APP_BUILD__: JSON.stringify(versionCode)
