@@ -1,3 +1,4 @@
 # Every version built: name<TAB>build. Written by version-guard.mjs; do not edit by hand.
 0.1.0	1
 0.1.1	2
+0.1.2	3
