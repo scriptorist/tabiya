@@ -1,6 +1,7 @@
 node_modules/
 dist/
 release/
+screenshots/
 
 # Built desktop binaries; kept at the folder top level like the Android .apk.
 *.AppImage

@@ -1,6 +1,8 @@
 # The desktop installers: Windows (NSIS .exe), macOS (.dmg for Apple Silicon and Intel)
 # and Linux (AppImage and .deb), each built on its own system and kept as a download
 # on the run's page. Runs for a version tag (v0.1.0) or by hand (Run workflow).
+# Each installer is then installed on that same machine and the app opened, with screenshots
+# as a second download (test/installed.mjs).
 # The installers are not signed: the README says how to open them the first time.
 name: Installers
 
@@ -51,3 +53,45 @@ jobs:
             desktop/release/*.dmg
             desktop/release/*.AppImage
             desktop/release/*.deb
+
+      - name: Install it
+        timeout-minutes: 10
+        working-directory: desktop/release
+        run: |
+          case "$RUNNER_OS" in
+            Windows)
+              powershell -NoProfile -Command "Start-Process -Wait -FilePath (Get-Item Tabiya-*.exe).FullName -ArgumentList '/S'"
+              app="$(find "$(cygpath "$LOCALAPPDATA")/Programs" "/c/Program Files" -maxdepth 2 -name Tabiya.exe 2>/dev/null | head -1)"
+              [ -n "$app" ] && app="$(cygpath -m "$app")" ;;
+            macOS)
+              hdiutil attach -nobrowse -mountpoint "$RUNNER_TEMP/dmg" Tabiya-*-"$(uname -m | sed s/x86_64/x64/)".dmg
+              cp -R "$RUNNER_TEMP/dmg/Tabiya.app" /Applications/
+              hdiutil detach "$RUNNER_TEMP/dmg"
+              codesign --verify --deep --strict /Applications/Tabiya.app
+              app=/Applications/Tabiya.app/Contents/MacOS/Tabiya ;;
+            Linux)
+              sudo apt-get update
+              sudo apt-get install -y ./Tabiya-*.deb
+              app="$(command -v tabiya-desktop)" ;;
+          esac
+          [ -n "$app" ] || { echo "Tabiya is not where the installer should have put it"; exit 1; }
+          echo "Installed: $app"
+          echo "INSTALLED_APP=$app" >> "$GITHUB_ENV"
+
+      - name: Open it
+        timeout-minutes: 5
+        working-directory: desktop
+        run: |
+          if [ "$RUNNER_OS" = Linux ]; then
+            xvfb-run -a node test/installed.mjs "$INSTALLED_APP" screenshots
+          else
+            node test/installed.mjs "$INSTALLED_APP" screenshots
+          fi
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: screenshots-${{ runner.os }}
+          if-no-files-found: ignore
+          retention-days: 30
+          path: desktop/screenshots/*.png
