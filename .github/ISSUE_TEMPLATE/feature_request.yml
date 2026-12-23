@@ -1,0 +1,11 @@
+name: Idea
+description: Suggest an improvement
+labels: [enhancement]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would you like Tabiya to do?
+      description: Tell what you are trying to do, not only the feature.
+    validations:
+      required: true
