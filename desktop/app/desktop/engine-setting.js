@@ -155,7 +155,7 @@ export function installEngineSetting(app){
     id: 'desktopengine',
     render(host, { refresh } = {}){
       const line = el('div', 'an-engine', 'Checking…');
-      // The same pills as the folder's Choose folder / Forget above.
+      // The same pills as the folder's Choose… above.
       const pick = iconButton('pill sm', 'file', 'Choose Stockfish…');
       const clear = iconButton('pill sm', 'close', 'Forget this engine');
       const row = el('div', 'hint');

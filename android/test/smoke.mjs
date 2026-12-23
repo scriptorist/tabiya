@@ -2945,6 +2945,16 @@ console.log('\nreopened locks');
   ok(!/\(6\. Bc4/.test(PW.applyEdits(text, same.edits)), 'a side line that IS the new move is not kept twice');
 }
 
+console.log('\nfoldersync.js — the folder as Settings names it');
+{
+  const { folderLabel } = await import('../src/foldersync.js');
+  const saf = 'content://com.android.externalstorage.documents/tree/';
+  ok(folderLabel({ uri: saf + 'primary%3AChess%2FMy%20openings', name: 'My openings' }) === 'Chess/My openings', 'phone storage: the path');
+  ok(folderLabel({ uri: saf + 'primary%3A', name: 'Pixel' }) === 'Pixel', 'the top of the storage: its name');
+  ok(folderLabel({ uri: 'content://org.example.documents/tree/12%3A34', name: 'Openings' }) === 'Openings', 'another provider: the name');
+  ok(folderLabel({ path: '/home/user/Openings', name: 'Openings' }) === '/home/user/Openings', 'a computer: the path');
+}
+
 console.log('\nencoding.js + pgnfiles.js — Windows-1252, ask to convert, changed on disk');
 {
   // Every byte survives Windows-1252 both ways (the five undefined ones included).

@@ -74,7 +74,7 @@ const extraScreens = new Map();
 async function render(r){
   TIPS.close();                                   // a tour is about the screen it was on
   // THE FOLDER GATE: with no folder, every route is the welcome screen — a back
-  // step, a stale history entry, "Forget" in Settings. Nothing else is reachable.
+  // step, a stale history entry. Nothing else is reachable.
   if(r.screen !== 'intro' && !(await store.getSync())){
     r = route = { screen: 'intro' };
     history.replaceState(r, '');
@@ -915,7 +915,7 @@ export function closeX(onClose, title = 'Close (Esc)'){
 // `cancel: null` = a message with OK alone (the × still closes it).
 // `closed`: what the ×, Esc and a click outside answer (false unless told otherwise; a
 // question with no safe "no" passes null, meaning "not answered").
-export function askConfirm(message, { ok = 'OK', cancel = 'Cancel', danger = false, closed = false } = {}){
+export function askConfirm(message, { ok = 'OK', cancel = 'Cancel', danger = false, closed = false, check = null } = {}){
   return new Promise(resolve => {
     const [title, ...body] = String(message).split('\n\n');
     const wrap = el('div', 'overlay confirmoverlay');
@@ -927,6 +927,14 @@ export function askConfirm(message, { ok = 'OK', cancel = 'Cancel', danger = fal
     head.appendChild(closeX(() => done(closed)));
     card.appendChild(head);
     for(const p of body) card.appendChild(el('p', 'confirmbody', p));
+    if(check){                       // { label, on }: a checkbox; `on` holds what was ticked
+      const lab = el('label', 'confirmcheck'), box = document.createElement('input');
+      box.type = 'checkbox';
+      box.checked = !!check.on;
+      box.addEventListener('change', () => { check.on = box.checked; });
+      lab.append(box, el('span', null, check.label));
+      card.appendChild(lab);
+    }
     const acts = el('div', 'confirmacts');
     const no = el('button', 'pill', cancel || '');
     const yes = el('button', danger ? 'pill confirmdanger' : 'pill confirmok', ok);
@@ -1989,8 +1997,8 @@ $('statsbtn').addEventListener('click', () => go({ screen: 'history' }));
 
 // The icons of index.html's own buttons (the label stays in the markup).
 for(const [id, icon] of [['introchoose', 'folder'], ['deckexplore', 'compass'], ['deckarchive', 'archive'],
-                         ['deckreset', 'reset'], ['deckdelete', 'trash'], ['syncpick', 'folder'],
-                         ['syncforget', 'close'], ['nagdefaults', 'reset']])
+                         ['deckreset', 'reset'], ['deckdelete', 'trash'],
+                         ['nagdefaults', 'reset']])
   setIconLabel($(id), icon, $(id).textContent.trim());
 for(const id of ['statsclose', 'helpclose', 'commentclose']){
   $(id).classList.add('modal-x');
@@ -5334,12 +5342,14 @@ async function writableTarget(){
 // ---------- the encoding of the PGN files ----------
 // A PGN is read as UTF-8, or as Windows-1252 when it is not valid UTF-8 (older Windows
 // chess tools). The folder's choice, `pgnEncoding` in .tabiya/settings.json (so every
-// device follows it): 'utf8' = "Always convert to UTF-8" (a write saves UTF-8, and the
-// choice converts the files there now), 'keep' = "Keep Windows-1252" (a write keeps each
-// file's own encoding). Not chosen yet = keep, and Tabiya asks ONCE, the first time it
-// finds such a file. Never a note in the PGN: the choice belongs to the folder.
+// device follows it): 'ask' = "Always ask" (the default: Tabiya asks when it finds such
+// files), 'utf8' = "Always convert to UTF-8" (the files there now and any found later),
+// 'keep' = "Keep Windows-1252". Until a file is converted, a write keeps its encoding.
+// `encodingKept` lists the files answered with Keep, so only new ones are asked about.
+// Never a note in the PGN: the choice belongs to the folder.
+const encodingMode = () => ['utf8', 'keep'].includes(settings?.pgnEncoding) ? settings.pgnEncoding : 'ask';
 PF.setEncodingHooks({
-  keepCp1252: () => settings?.pgnEncoding !== 'utf8',
+  keepCp1252: () => encodingMode() !== 'utf8',
   askConvert: name => askConfirm(`Save ${name} as UTF-8?\n\n${name} uses Windows-1252, which cannot hold `
     + 'some of the new text. Saved as UTF-8, it can hold any character, and the rest of the file stays as it is.',
     { ok: 'Save as UTF-8' })
@@ -5357,13 +5367,13 @@ async function cp1252Files(backend, ref){
   return out;
 }
 
-/** Every Windows-1252 PGN saved again as UTF-8, with the text unchanged (read back and
+/** Every Windows-1252 PGN (or only `only`) saved again as UTF-8, with the text unchanged (read back and
  *  compared, like every write). Returns { converted, failed: [names] }. */
-async function convertToUtf8(){
+async function convertToUtf8(only = null){
   return withPgnLock(async () => {
     const t = await writableTarget();
     if(!t) throw new Error('The repertoire folder is not writable — choose it again in Settings.');
-    const paths = await cp1252Files(t.backend, t.ref);
+    const paths = only || await cp1252Files(t.backend, t.ref);
     let converted = 0;
     const failed = [];
     for(const p of paths){
@@ -5378,9 +5388,9 @@ async function convertToUtf8(){
   });
 }
 
-async function convertAndSay(){
+async function convertAndSay(only = null){
   try {
-    const { converted, failed } = await convertToUtf8();
+    const { converted, failed } = await convertToUtf8(only);
     if(converted) await runSync();
     await askConfirm(converted || !failed.length
       ? (converted ? `${plural(converted, 'PGN file')} converted to UTF-8.` : 'Every PGN file is already UTF-8.')
@@ -5391,33 +5401,43 @@ async function convertAndSay(){
   }
 }
 
-// The once-per-folder question. `found`: Windows-1252 files a scan has just read.
+// `found`: Windows-1252 files a scan has just read. What happens to them is the setting's
+// call: nothing, a silent conversion, or the question.
 let encodingAsking = false;
-async function offerUtf8(backend, ref, found, readAll = false){
-  if(settings.pgnEncoding || encodingAsking) return;
+async function handleCp1252(backend, ref, found, readAll = false){
+  const mode = encodingMode();
+  if(mode === 'keep' || encodingAsking) return;
   let paths = found || [];
+  if(mode === 'utf8'){
+    if(paths.length && (await convertToUtf8(paths)).converted) await runSync();
+    return;
+  }
   // A device whose files were read without this check has never looked: one full
   // read, once per device, finds them (the first read of a folder is that read).
-  if(!paths.length){
-    let checked = false;
-    try { checked = localStorage.getItem(LS_ENC_CHECKED) === '1'; } catch { /* private mode */ }
-    if(checked) return;
-    if(!readAll) try { paths = await cp1252Files(backend, ref); } catch { return; }
-    try { localStorage.setItem(LS_ENC_CHECKED, '1'); } catch { /* asks again next time */ }
-  }
-  if(!paths.length || settings.pgnEncoding) return;
+  let checked = false;
+  try { checked = localStorage.getItem(LS_ENC_CHECKED) === '1'; } catch { /* private mode */ }
+  if(!checked && !readAll) try { paths = await cp1252Files(backend, ref); } catch { return; }
+  const kept = new Set(settings.encodingKept || []);
+  paths = paths.filter(p => !kept.has(p));
+  const looked = done => {
+    try { done ? localStorage.setItem(LS_ENC_CHECKED, '1') : localStorage.removeItem(LS_ENC_CHECKED); }
+    catch { /* asks again next time */ }
+  };
+  if(!paths.length){ if(!checked) looked(true); return; }
+  if(encodingAsking || encodingMode() !== 'ask') return;    // answered during the read
   encodingAsking = true;
   try {
-    const n = paths.length;
-    const yes = await askConfirm(`Convert ${n === 1 ? 'a PGN file' : n + ' PGN files'} to UTF-8?\n\n`
-      + `${n === 1 ? 'One of your PGN files uses' : n + ' of your PGN files use'} Windows-1252. `
-      + 'UTF-8 is the standard today and can hold any character. Converting changes nothing '
-      + 'in the games, only how the letters are saved.',
-      { ok: 'Convert to UTF-8', cancel: 'Keep as they are', closed: null });
-    if(yes === null) return;                          // closed: asked again next time
-    await saveSettings({ pgnEncoding: yes ? 'utf8' : 'keep' });
+    const n = paths.length, again = { label: 'Do the same next time, without asking', on: false };
+    const yes = await askConfirm(`${plural(n, 'PGN file')} ${n === 1 ? 'uses' : 'use'} Windows-1252\n\n`
+      + `Convert ${n === 1 ? 'it' : 'them'} to UTF-8? The games don't change.`,
+      { ok: 'Convert', cancel: 'Keep', closed: null, check: again });
+    looked(yes !== null);                             // closed: asked again next time
+    if(yes === null) return;
+    const patch = again.on ? { pgnEncoding: yes ? 'utf8' : 'keep' } : {};
+    if(!yes && !again.on) patch.encodingKept = [...kept, ...paths].sort();
+    if(Object.keys(patch).length) await saveSettings(patch);
     if(route.screen === 'settings') void renderSettings();
-    if(yes) await convertAndSay();
+    if(yes) await convertAndSay(again.on ? null : paths);
   } finally { encodingAsking = false; }
 }
 
@@ -5729,7 +5749,7 @@ async function scanDeck(deckRec, tick){
            measured, seconds, depths, lack2, decisions: decisions.length, clashEvals };
 }
 
-let tabState = null;      // { stubs, okCount, walked }
+let tabState = null;      // { stubs, walked }
 let tabScanCache = null;  // { [deckId]: { hash, stubs, oks, … } }, mirrored to the store
 
 // ---------- "Analyzed" ----------
@@ -5848,7 +5868,7 @@ async function refreshTabState({ onProgress = null, force = false } = {}){
     const total = decks.reduce((n, d) => n + (d.sources?.length || 0), 0);
     const next = {};
     const stubs = [], settled = [];
-    let okCount = 0, files = 0, walked = 0;
+    let files = 0, walked = 0;
 
     // Read fresh rather than off `bookmarkList`: this runs unawaited from half a dozen
     // places, including before the drill has loaded the session copy.
@@ -5868,7 +5888,6 @@ async function refreshTabState({ onProgress = null, force = false } = {}){
         onProgress?.(files, total);
       }
       next[d.id] = scan;
-      okCount += (scan.oks || []).length;
       stubs.push(...scan.stubs);
 
       // Deliberately OUTSIDE the cached scan. That cache is keyed on a hash of the
@@ -5959,7 +5978,7 @@ async function refreshTabState({ onProgress = null, force = false } = {}){
         await exportBookmarks(list);
       }
     }
-    tabState = { stubs, okCount, walked };
+    tabState = { stubs, walked };
   } catch { tabState = tabState || null; /* recomputed on the next occasion */ }
   return tabState;
 }
@@ -13201,10 +13220,13 @@ function runSync(opts){
 async function pickAndRead(backend, line){
   resumeScanning = true;
   try {
+    const old = (await store.getSync())?.ref;
     const ref = await backend.pick();
     line.textContent = 'Reading your folder…';
     // A different folder invalidates every fingerprint held.
     await store.putSync({ ref, fingerprints: {}, lastScan: null });
+    // The access Android granted to the folder before goes back.
+    if(old?.uri && old.uri !== ref.uri) try { await fsync.backendFor(old)?.release(old); } catch { /* harmless */ }
     const r = await runSync({ say: text => { line.textContent = text; } });
     lastScanAt = Date.now();
     return r;
@@ -13415,8 +13437,8 @@ async function runSyncOnce({ say } = {}){
   if(conflicts.length)
     bits.push(`⚠️ ${plural(conflicts.length, 'sync conflict copy', 'sync conflict copies')} skipped`);
   if(progressMerged) bits.push('progress merged from the folder');
-  // Windows-1252 files: the once-per-folder question (not awaited: it is a dialog).
-  if(canWrite) void offerUtf8(backend, rec.ref, cp1252, readAll).catch(() => {});
+  // Windows-1252 files (not awaited: it can be a dialog).
+  if(canWrite) void handleCp1252(backend, rec.ref, cp1252, readAll).catch(() => {});
   if(bookmarksMerged) bits.push(`${plural(bookmarksMerged, 'bookmark')} from the folder`);
   // A read-only folder is not in this summary: the home screen shows a warning banner
   // at the top, where it cannot be missed.
@@ -13469,7 +13491,7 @@ async function renderSettings(){
   for(const r of document.querySelectorAll('input[name=theme]')) r.checked = r.value === settings.theme;
   for(const r of document.querySelectorAll('input[name=boardlink]')) r.checked = r.value === (settings.boardLink || 'fen');
   $('dailytarget').value = String(settings.dailyTarget ?? 0);
-  $('pgnencoding').value = settings.pgnEncoding === 'utf8' ? 'utf8' : 'keep';
+  $('pgnencoding').value = encodingMode();
   $('shortline').value = String(shortLineMove());
   { const t = moveNagPawns(); for(const k of ['inaccuracy', 'mistake', 'blunder']) $('nag-' + k).value = t[k].toFixed(1); }
   $('trashdays').value = String(settings.trashDays ?? 30);
@@ -13512,38 +13534,27 @@ async function renderSettings(){
   // The engine hints are behind the ?, whether or not an engine exists.
   // No Bookmarks / Omitted suggestions buttons here: Bookmarks is a fixed button on the
   // home screen, and every deck screen links to its own omissions.
-  if(!tabState) await refreshTabState();
   $('settingsmsg').textContent = '';
   $('syncmsg').textContent = '';
-
-  // What the markers in the folder currently add up to. The scan behind it is cached
-  // per deck, so opening Settings costs nothing on a folder that has not moved.
-  const t = tabState;
-  if(t){
-    $('scanstatus').textContent = `${plural(t.okCount || 0, 'locked position')}.`;
-  } else {
-    $('scanstatus').textContent = 'Not read yet.';
-  }
 
   const kind = fsync.backendKind();
   const rec = await store.getSync();
   const avail = kind !== 'none';
 
   $('syncpick').disabled = !avail;
-  $('syncforget').disabled = !rec;
 
-  let status = !avail
-    ? 'Choosing a folder needs Android, or a desktop Chromium browser.'
-    : rec
-      ? `Watching "${rec.ref.name}".` +
-        (rec.lastScan ? ` Last checked ${new Date(rec.lastScan).toLocaleString()}.` : '')
-      : 'No folder chosen.';
+  const at = clear($('syncfolder'));
+  if(rec) setIconLabel(at, 'folder', fsync.folderLabel(rec.ref));
+  else at.textContent = 'No folder chosen';
+
+  let status = avail ? '' : 'Choosing a folder needs Android, or a desktop Chromium browser.';
   if(rec){
     const backend = fsync.backendFor(rec.ref);
     if(backend?.canWrite && !(await backend.canWrite(rec.ref)))
-      status += '\nThe folder is read-only, so progress cannot be saved into it yet — ' +
-                'choose it again to grant write access.';
+      status = 'The folder is read-only, so progress cannot be saved into it yet — ' +
+               'choose it again to grant write access.';
   }
+  $('syncstatus').hidden = !status;
   $('syncstatus').textContent = status;
 }
 
@@ -13650,11 +13661,15 @@ $('showtips').addEventListener('change', async e => {
 });
 
 // "Always convert to UTF-8" converts the folder's Windows-1252 files now (the choice is the
-// tap); "Keep Windows-1252" only stops that for the next writes.
+// tap). "Always ask" starts afresh: the files kept before are asked about again.
 $('pgnencoding').addEventListener('change', async e => {
-  const v = e.target.value === 'utf8' ? 'utf8' : 'keep';
-  await saveSettings({ pgnEncoding: v });
+  const v = ['utf8', 'keep'].includes(e.target.value) ? e.target.value : 'ask';
+  await saveSettings({ pgnEncoding: v, encodingKept: [] });
   if(v === 'utf8') await convertAndSay();
+  if(v === 'ask'){
+    try { localStorage.removeItem(LS_ENC_CHECKED); } catch { /* the next new file asks */ }
+    await runSync().catch(() => {});
+  }
 });
 
 $('learnmode').addEventListener('change', async e => {
@@ -13697,18 +13712,6 @@ $('syncpick').addEventListener('click', async () => {
 
 // Deliberate: no "Sync now" or "Re-read my PGN files" button. The app already does that
 // work on launch and on resume — runSync(), and refreshTabState() for any deck whose files changed.
-
-$('syncforget').addEventListener('click', async () => {
-  // ⚠️ There is no app without a folder, so forgetting one goes back to the
-  // welcome screen. Nothing in the folder is touched, and choosing it again picks up
-  // exactly where it left off — progress lives in the folder.
-  if(!await askConfirm('Stop watching that folder?\n\nTabiya goes back to the welcome screen until ' +
-              'you choose a folder again. Nothing in the folder is touched.', { ok: 'Stop watching' })) return;
-  const rec = await store.getSync();
-  if(rec) await fsync.backendFor(rec.ref)?.release(rec.ref);
-  await store.clearSync();
-  await go({ screen: 'intro' }, true);
-});
 
 // ================================================================
 // Boot

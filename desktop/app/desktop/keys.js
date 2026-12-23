@@ -120,7 +120,6 @@ export const SCOPES = {
   ], list: { label: 'moves', sel: '#treerows > .treerow' } },
   settings: { title: 'Settings', keys: [
     { key: 'C', label: 'Choose folder',           sel: '#syncpick' },
-    { key: 'F', label: 'Forget the folder',       sel: '#syncforget' },
     { key: 'D', label: 'Theme: dark',             sel: 'input[name=theme][value=dark]' },
     { key: 'L', label: 'Theme: light',            sel: 'input[name=theme][value=light]' },
     { key: 'Y', label: 'Theme: system',           sel: 'input[name=theme][value=system]' },

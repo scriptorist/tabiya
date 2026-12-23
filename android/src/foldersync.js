@@ -194,6 +194,18 @@ export function backendKind(){
   return 'none';
 }
 
+/** Where the folder is, as Settings shows it: the path on a computer or in the phone's own
+ *  storage; only the name where the system gives no path (another provider, the web). */
+export function folderLabel(ref){
+  if(ref?.path) return ref.path;
+  const m = /^content:\/\/com\.android\.externalstorage\.documents\/tree\/([^/]+)/.exec(ref?.uri || '');
+  if(m) try {
+    const path = decodeURIComponent(m[1]).split(':').slice(1).join(':');
+    if(path) return path;
+  } catch { /* the name, below */ }
+  return ref?.name || '';
+}
+
 // ---------- android (SAF) ----------
 const androidBackend = {
   async pick(){

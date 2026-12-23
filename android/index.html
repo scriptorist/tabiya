@@ -496,13 +496,11 @@
         <legend>Repertoire folder
           <button class="qmark" type="button" data-help="help-folder"
                   aria-label="About the repertoire folder">?</button></legend>
-        <p id="syncstatus" class="msg"></p>
+        <div class="acc"><span class="name" id="syncfolder"></span>
+          <button id="syncpick" class="pill sm">Choose…</button></div>
+        <p id="syncstatus" class="msg" hidden></p>
         <!-- No "Sync now" button: it would be a third door to the runSync() that launch and
              resume already call, and a sync tool plus the automatic re-read cover it. -->
-        <div class="btnrow">
-          <button id="syncpick" class="pill sm">Choose folder</button>
-          <button id="syncforget" class="pill sm">Forget</button>
-        </div>
         <p id="syncmsg" class="msg"></p>
         <div class="helptext" id="help-folder" hidden>
           <!-- Deliberate: one paragraph only, with a picture of the layout. -->
@@ -518,6 +516,7 @@
                   aria-label="About the encoding">?</button></legend>
         <label class="acc"><span class="name">PGN files</span>
           <select id="pgnencoding">
+            <option value="ask">Always ask</option>
             <option value="utf8">Always convert to UTF-8</option>
             <option value="keep">Keep Windows-1252</option>
           </select>
@@ -682,11 +681,6 @@
           <p>Files Tabiya removes go to the .trash folder in your repertoire folder first.
             Set it to 0 to keep them until you empty it yourself.</p>
         </div>
-      </fieldset>
-
-      <fieldset class="field">
-        <legend>Decisions in your PGNs</legend>
-        <p id="scanstatus" class="msg"></p>
       </fieldset>
 
       <p id="settingsmsg" class="msg"></p>
