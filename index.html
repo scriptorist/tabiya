@@ -1,0 +1,177 @@
+﻿<!doctype html>
+<html lang="en-US">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tabiya: learn your chess openings from your own PGN files</title>
+<meta name="description" content="A free, open-source spaced-repetition trainer for your chess opening repertoire. Your PGN files stay in your own folder. Windows, macOS, Linux and Android.">
+<link rel="canonical" href="https://tabiya.dev/">
+<link rel="icon" href="images/icon.svg" type="image/svg+xml">
+<link rel="icon" href="images/icon-256.png" sizes="256x256" type="image/png">
+<link rel="apple-touch-icon" href="images/icon-256.png">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://tabiya.dev/">
+<meta property="og:title" content="Tabiya: learn openings your way">
+<meta property="og:description" content="Spaced repetition for your own PGN files. Free and open source.">
+<meta property="og:image" content="https://tabiya.dev/images/social-preview.png">
+<meta property="og:image:width" content="1280">
+<meta property="og:image:height" content="640">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <a class="brand" href="#top"><img src="images/icon.svg" width="34" height="34" alt="">Tabiya</a>
+    <nav>
+      <a href="#download">Download</a>
+      <a href="#privacy">Privacy</a>
+      <a href="https://github.com/scriptorist/tabiya">GitHub</a>
+    </nav>
+  </div>
+</header>
+
+<main id="top">
+
+<div class="hero wrap center">
+  <div class="narrow">
+    <h1>Learn openings your way</h1>
+    <p class="lead">Tabiya turns a folder of PGN files into a chess opening trainer. Analyze your lines on the computer, and drill them anywhere.</p>
+    <div class="actions">
+      <a class="btn main" href="#download">Download</a>
+      <a class="btn" href="https://github.com/scriptorist/tabiya">View on GitHub</a>
+    </div>
+    <p class="small">Free, open source and no account needed<br>Windows, macOS, Linux and Android</p>
+  </div>
+  <picture>
+    <source srcset="images/home-dark.png" media="(prefers-color-scheme: dark)">
+    <img class="shot" src="images/home-light.png" width="1400" height="900" alt="Tabiya on the desktop: today's rings, your learning progress and your decks">
+  </picture>
+</div>
+
+<section class="wrap two">
+  <div>
+    <h2>Your repertoire is just a folder with your own PGN files</h2>
+    <p>There is nothing to import. Point Tabiya at your folder, and each opening becomes a deck.</p>
+    <p>The files stay where they are. Keep editing them in your favorite PGN or text editor, and Tabiya picks up the changes.</p>
+    <p>Your progress is saved in the same folder, as plain text. Uninstall Tabiya and your files are still there.</p>
+  </div>
+<pre class="tree" aria-label="Example of a repertoire folder">Repertoire
+├── White
+│   ├── Sicilian
+│   │   ├── Open.pgn
+│   │   └── Closed.pgn
+│   └── Italian
+│       └── Giuoco Piano.pgn
+└── Black
+    └── Caro-Kann
+        └── Advance.pgn</pre>
+</section>
+
+<section class="wrap">
+  <div class="narrow center">
+    <h2>Drill the moves you keep forgetting</h2>
+    <p class="lead">Tabiya shows a position and asks for your move. The ones you know come back less often, and the ones you miss come back sooner.</p>
+  </div>
+  <picture>
+    <source srcset="images/drill-dark.png" media="(prefers-color-scheme: dark)">
+    <img class="shot shot-block drill" src="images/drill-light.png" width="1400" height="900" loading="lazy" alt="The drill on the desktop: the board after playing the right move, with Stockfish's evaluation">
+  </picture>
+</section>
+
+<section class="wrap">
+  <div class="narrow center">
+    <h2>Analyze on the desktop…</h2>
+    <p class="lead">Run Stockfish over a whole opening, then decide what to do with each thing it finds. Tabiya writes your choices to your PGN files.</p>
+  </div>
+  <div class="pair">
+    <figure>
+      <a class="only-light" href="images/analysis-light.png"><img class="shot" src="images/analysis-light.png" width="1400" height="900" loading="lazy" alt="The Analysis page: how much of each deck Stockfish has evaluated"></a>
+      <a class="only-dark" href="images/analysis-dark.png"><img class="shot" src="images/analysis-dark.png" width="1400" height="900" loading="lazy" alt="The Analysis page: how much of each deck Stockfish has evaluated"></a>
+      <figcaption><b>Analysis:</b> every deck, at the depth you choose.</figcaption>
+    </figure>
+    <figure>
+      <a class="only-light" href="images/bookmarks-light.png"><img class="shot" src="images/bookmarks-light.png" width="1400" height="900" loading="lazy" alt="The Bookmarks page: one card for each position to look at again"></a>
+      <a class="only-dark" href="images/bookmarks-dark.png"><img class="shot" src="images/bookmarks-dark.png" width="1400" height="900" loading="lazy" alt="The Bookmarks page: one card for each position to look at again"></a>
+      <figcaption><b>Bookmarks:</b> better moves, bad lines and lines that stop too soon.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section class="wrap">
+  <div class="narrow center">
+    <h2>…and drill on the phone</h2>
+    <p class="lead">The Android app has one job: practicing on the go, with no account and no connection. It has no engine on purpose. Deep analysis needs a computer, and your phone reads the results from the same files.</p>
+  </div>
+  <div class="phones">
+    <picture>
+      <source srcset="images/android-home-dark.png" media="(prefers-color-scheme: dark)">
+      <img src="images/android-home-light.png" width="720" height="1423" loading="lazy" alt="Tabiya on Android: today's rings and your learning progress">
+    </picture>
+    <picture>
+      <source srcset="images/android-drill-dark.png" media="(prefers-color-scheme: dark)">
+      <img src="images/android-drill-light.png" width="720" height="1423" loading="lazy" alt="The drill on Android: White to move">
+    </picture>
+    <picture>
+      <source srcset="images/android-answer-dark.png" media="(prefers-color-scheme: dark)">
+      <img src="images/android-answer-light.png" width="720" height="1423" loading="lazy" alt="The drill on Android, after your move">
+    </picture>
+  </div>
+</section>
+
+<section class="wrap" id="download">
+  <div class="narrow center">
+    <h2>Download</h2>
+    <p class="lead">Tabiya is free and open source (GPL-3.0-or-later).</p>
+  </div>
+  <div class="cards">
+    <a class="card" href="https://github.com/scriptorist/tabiya/releases/latest"><b>Windows</b><span>.exe</span></a>
+    <a class="card" href="https://github.com/scriptorist/tabiya/releases/latest"><b>macOS</b><span>.dmg</span></a>
+    <a class="card" href="https://github.com/scriptorist/tabiya/releases/latest"><b>Linux</b><span>.deb, .AppImage</span></a>
+    <a class="card" href="https://github.com/scriptorist/tabiya/releases/latest"><b>Android</b><span>.apk</span></a>
+  </div>
+  <p class="small center" style="margin-top:20px">The apps aren't signed by Apple or Microsoft, so the first launch needs <a href="https://github.com/scriptorist/tabiya#download">one extra step</a>.</p>
+  <div class="steps">
+    <div>
+      <h3>Get Stockfish</h3>
+      <p>To analyze your decks, <a href="https://stockfishchess.org/download/">download Stockfish</a> and choose it in Settings › Analysis.</p>
+    </div>
+    <div>
+      <h3>Sync your folder</h3>
+      <p>To use Tabiya on more than one device, sync the folder with Syncthing, Dropbox, Google Drive, Nextcloud…</p>
+    </div>
+    <div>
+      <h3>Keep backups</h3>
+      <p>Tabiya checks every change before it writes to your files, but things can still go wrong.</p>
+    </div>
+  </div>
+</section>
+
+<section class="wrap" id="privacy">
+  <div class="narrow">
+    <h2>Privacy</h2>
+    <p>Tabiya has no accounts, no ads and no tracking. I don't collect any data about you or your repertoire.</p>
+    <ul class="facts">
+      <li><b>Android:</b> the app doesn't have Android's internet permission, so it can't go online.</li>
+      <li><b>Desktop:</b> the app doesn't upload your files. On Windows and Linux, it downloads a spelling dictionary from Google's servers.</li>
+      <li><b>Lichess:</b> if you turn on the "Open in Lichess" button, clicking it opens that position on lichess.org.</li>
+      <li><b>AI assistants:</b> the desktop app includes an <a href="https://github.com/scriptorist/tabiya#use-it-with-an-ai-assistant-mcp">MCP server</a>, off by default. If you turn it on, the assistant you connect can read your repertoire, and an online one will send what it reads to its provider.</li>
+      <li><b>Syncing:</b> if you sync your folder, your provider's privacy policy applies.</li>
+      <li><b>This website:</b> no cookies and no analytics. It's hosted on GitHub Pages, and GitHub logs visitors' IP addresses for security.</li>
+    </ul>
+    <p class="small">Questions? <a href="https://github.com/scriptorist/tabiya/issues">Ask on GitHub</a>. Last updated: December 23, 2026.</p>
+  </div>
+</section>
+
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>Made by <a href="https://github.com/scriptorist">scriptorist</a></span>
+    <span><a href="https://github.com/scriptorist/tabiya/issues">Report a problem</a></span>
+  </div>
+</footer>
+
+</body>
+</html>

@@ -1,0 +1,96 @@
+﻿/* The colors are the app's own (android/src/style.css). No external fonts or scripts. */
+:root {
+  color-scheme: light dark;
+  --bg:#f6f6f8; --fg:#1c1c21; --muted:#65656f; --accent:#2f6fd0; --on-accent:#fff;
+  --card:#fff; --line:#d8d8e0; --shadow:0 10px 34px rgb(20 20 40 / .10);
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg:#0f1011; --fg:#e6e7e9; --muted:#a0a3a8; --accent:#5f8fdc; --on-accent:#0b1220;
+    --card:#1d1e22; --line:#34353b; --shadow:none;
+  }
+}
+* { box-sizing:border-box; }
+html { scroll-behavior:smooth; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior:auto; } }
+body {
+  margin:0; background:var(--bg); color:var(--fg);
+  font:18px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", sans-serif;
+}
+.wrap { width:min(1080px, 100% - 40px); margin-inline:auto; }
+.narrow { max-width:680px; margin-inline:auto; }
+.center { text-align:center; }
+a { color:var(--accent); text-underline-offset:.18em; }
+:focus-visible { outline:3px solid var(--accent); outline-offset:3px; border-radius:6px; }
+img { display:block; max-width:100%; height:auto; }
+
+header .wrap { display:flex; align-items:center; justify-content:space-between; padding-block:18px; }
+.brand { display:flex; align-items:center; gap:10px; font-weight:700; font-size:20px; color:var(--fg); text-decoration:none; }
+nav { display:flex; gap:24px; font-size:16px; }
+nav a { color:var(--fg); text-decoration:none; }
+nav a:hover { color:var(--accent); }
+
+h1 { font-size:clamp(36px, 6vw, 60px); line-height:1.1; letter-spacing:-.02em; margin:0 0 18px; text-wrap:balance; }
+h2 { font-size:clamp(26px, 3.6vw, 36px); line-height:1.2; letter-spacing:-.01em; margin:0 0 14px; text-wrap:balance; }
+h3 { font-size:18px; margin:0 0 4px; }
+p { margin:0 0 16px; }
+.lead { font-size:clamp(18px, 2.2vw, 21px); color:var(--muted); text-wrap:balance; }
+.small { font-size:16px; color:var(--muted); }
+
+.hero { padding-block:56px 0; }
+.actions { display:flex; flex-wrap:wrap; justify-content:center; gap:14px; margin:28px 0 16px; }
+.btn {
+  display:inline-block; min-width:190px; padding:13px 26px; border-radius:999px; text-align:center;
+  font-weight:650; text-decoration:none; border:1px solid var(--line); background:var(--card); color:var(--fg);
+}
+.btn.main { background:var(--accent); border-color:var(--accent); color:var(--on-accent); }
+.btn:hover { filter:brightness(1.06); }
+
+section { padding-block:84px 0; }
+.shot { border:1px solid var(--line); border-radius:12px; box-shadow:var(--shadow); width:100%; }
+.hero .shot { margin-top:44px; }
+.shot-block { margin-top:36px; }
+.two { display:grid; grid-template-columns:1fr 1fr; gap:56px; align-items:center; }
+.pair { display:grid; grid-template-columns:1fr 1fr; gap:28px; margin-top:36px; }
+.only-dark { display:none; }
+@media (prefers-color-scheme: dark) { .only-light { display:none; } .only-dark { display:block; } }
+figure { margin:0; }
+figcaption { margin-top:14px; font-size:16px; color:var(--muted); }
+figcaption b { color:var(--fg); }
+.tree {
+  margin:0; padding:26px 30px; background:var(--card); border:1px solid var(--line); border-radius:12px;
+  box-shadow:var(--shadow); font:16px/1.65 ui-monospace, "SF Mono", Consolas, "Noto Sans Mono", monospace; overflow-x:auto;
+}
+.phones { display:grid; grid-template-columns:repeat(3, 1fr); gap:28px; max-width:800px; margin:36px auto 0; }
+.phones img { width:100%; border:1px solid var(--line); border-radius:22px; box-shadow:var(--shadow); }
+
+.cards { display:grid; grid-template-columns:repeat(4, 1fr); gap:16px; margin-top:32px; }
+.card {
+  background:var(--card); border:1px solid var(--line); border-radius:12px; padding:22px 16px;
+  text-align:center; text-decoration:none; color:var(--fg);
+}
+.card:hover { border-color:var(--accent); }
+.card span { display:block; font-size:15px; color:var(--muted); }
+.steps { display:grid; grid-template-columns:repeat(3, 1fr); gap:36px; margin-top:44px; font-size:16px; }
+.steps p { color:var(--muted); margin:0; }
+.facts { margin:24px 0 0; padding:0; list-style:none; }
+.facts li { padding:16px 0; border-top:1px solid var(--line); }
+
+footer { margin-top:84px; border-top:1px solid var(--line); font-size:16px; color:var(--muted); }
+footer .wrap { display:flex; flex-wrap:wrap; justify-content:space-between; gap:8px 24px; padding-block:26px; }
+
+@media (max-width:760px) {
+  body { font-size:17px; }
+  .hero { padding-top:32px; }
+  section { padding-top:64px; }
+  .two, .pair, .steps { grid-template-columns:1fr; gap:28px; }
+  .cards { grid-template-columns:1fr 1fr; }
+  .tree { font-size:14px; padding:20px; }
+  nav { gap:16px; }
+  .btn { width:100%; }
+  /* Only the middle of the drill, so the board stays readable. */
+  .drill { aspect-ratio:2 / 3; object-fit:cover; }
+  /* The phone shots scroll sideways instead of shrinking until nothing can be read. */
+  .phones { display:flex; gap:16px; overflow-x:auto; scroll-snap-type:x mandatory; margin-inline:-20px; padding:4px 20px 14px; }
+  .phones picture { width:62%; flex:none; scroll-snap-align:center; }
+}
