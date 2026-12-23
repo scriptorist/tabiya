@@ -1,4 +1,4 @@
-# Tabiya
+<h1><img src="images/tabiya-favicon-256.png" width="48" height="48" align="absmiddle" alt=""> Tabiya</h1>
 
 **Learn openings your way**: set up your opening folders, drop your PGNs into them, analyze and improve your lines… and keep drilling!
 
@@ -27,9 +27,17 @@ The apps aren't signed by Apple or Microsoft, so the first launch needs one extr
 - **Windows**: if SmartScreen says "Windows protected your PC", click **More info › Run anyway**.
 - **macOS**: right-click Tabiya in Applications and choose **Open**, then **Open** again. If macOS still refuses, go to **System Settings › Privacy & Security** and click **Open Anyway**.
 - **Linux**: make the AppImage executable (`chmod +x Tabiya-*.AppImage`), or install the `.deb` with `sudo apt install ./Tabiya-*.deb`.
-- **Android**: allow your browser or file manager to install unknown apps when Android asks.
+- **Android**: allow your browser or file manager to install unknown apps when Android asks. To get updates too, use [Obtainium](#android-with-obtainium).
 
 Then get Stockfish (see [Getting Stockfish](#getting-stockfish)) to analyze your decks.
+
+### Android with Obtainium
+
+[Obtainium](https://github.com/ImranR98/Obtainium) installs apps straight from their GitHub releases and tells you when there is a new version.
+
+1. Install Obtainium from its [Releases](https://github.com/ImranR98/Obtainium/releases) page.
+2. In Obtainium, open **Add App**, paste `https://github.com/scriptorist/tabiya` and tap **Add**.
+3. Tap **Install**, and allow Obtainium to install unknown apps when Android asks.
 
 ## How to use it
 
@@ -55,6 +63,14 @@ Each opening folder becomes a **deck**. Put as many PGN files in it as you like,
 **3. Drill.** Tabiya shows each position where it's your move and asks for the move from your repertoire. Moves you know come back less often, and the ones you miss come back sooner. Watch every move go from *seen* to *learned* to *mastered*.
 
 ![The drill: find the move from your repertoire](images/screenshots/drill.png)
+
+On the phone:
+
+<p>
+  <img src="images/screenshots/android-home.png" width="260" alt="Tabiya on Android: Home, with today's rings and your learning progress">
+  <img src="images/screenshots/android-drill.png" width="260" alt="The drill on Android: White to move, play your line">
+  <img src="images/screenshots/android-answer.png" width="260" alt="The drill on Android after your move">
+</p>
 
 ## Analyze your decks
 
@@ -129,6 +145,18 @@ npx cap sync android
 cd android
 ./gradlew assembleDebug
 ```
+
+## Credits
+
+Tabiya is built on other people's work:
+
+- [Chessground](https://github.com/lichess-org/chessground), the board from Lichess, with Colin M.L. Burnett's chess pieces
+- [chess.js](https://github.com/jhlywa/chess.js), the rules of chess
+- [pgn-parser](https://github.com/mliebelt/pgn-parser), which reads the PGN files
+- [ts-fsrs](https://github.com/open-spaced-repetition/ts-fsrs), the spaced-repetition scheduler
+- [idb](https://github.com/jakearchibald/idb), [CodeMirror](https://codemirror.net), [Capacitor](https://capacitorjs.com) and [Electron](https://www.electronjs.org)
+
+Their licenses, and those of everything else in the apps, are in [THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt) and in the app, under **Settings › Open-source licenses**.
 
 ## License
 
