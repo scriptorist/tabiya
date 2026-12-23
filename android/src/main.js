@@ -2015,12 +2015,8 @@ $('introchoose').addEventListener('click', async () => {
                                  + 'or a desktop Chromium browser.'; return; }
   const btn = $('introchoose');
   try {
-    const ref = await backend.pick();
     btn.disabled = true;
-    msg.textContent = 'Reading your folder…';
-    await store.putSync({ ref, fingerprints: {}, lastScan: null });
-    const { problems } = await runSync();
-    lastScanAt = Date.now();
+    const { problems } = await pickAndRead(backend, msg);
     msg.textContent = '';
     route = { screen: 'home' };
     history.replaceState(route, '');
@@ -5397,16 +5393,16 @@ async function convertAndSay(){
 
 // The once-per-folder question. `found`: Windows-1252 files a scan has just read.
 let encodingAsking = false;
-async function offerUtf8(backend, ref, found){
+async function offerUtf8(backend, ref, found, readAll = false){
   if(settings.pgnEncoding || encodingAsking) return;
   let paths = found || [];
   // A device whose files were read without this check has never looked: one full
-  // read, once per device, finds them.
+  // read, once per device, finds them (the first read of a folder is that read).
   if(!paths.length){
     let checked = false;
     try { checked = localStorage.getItem(LS_ENC_CHECKED) === '1'; } catch { /* private mode */ }
     if(checked) return;
-    try { paths = await cp1252Files(backend, ref); } catch { return; }
+    if(!readAll) try { paths = await cp1252Files(backend, ref); } catch { return; }
     try { localStorage.setItem(LS_ENC_CHECKED, '1'); } catch { /* asks again next time */ }
   }
   if(!paths.length || settings.pgnEncoding) return;
@@ -13069,8 +13065,10 @@ async function forgetDeckFingerprint(id){
 // read and written in its new home on the very same launch.
 async function mergeFolderState(backend, rec, decks, canWrite){
   let changedLocal = false;
+  const texts = await FS.readStateTexts(backend, rec.ref, decks);
   for(const { id, dir } of decks){
-    const { state: folder, legacy } = await FS.readDeckState(backend, rec.ref, id, dir);
+    const { state: folder, legacy, failed } = await FS.readDeckState(backend, rec.ref, id, dir, texts);
+    if(failed) continue;             // unreadable is not empty: leave the file alone
     const [prog, hist] = await Promise.all([store.getProgress(id), store.getHistory(id)]);
     const local = { cards: prog, days: hist.days || {} };
     const merged = FS.mergeProgressFile(local, folder);
@@ -13182,12 +13180,39 @@ async function rebuildStored(deckRec){
 // Reads the folder, rebuilds whatever changed, and returns a one-line summary.
 // Progress survives because cards are keyed by position; on top of that, the hidden
 // .tabiya/ state in the folder is merged both ways here.
-async function runSync(){
-  try { return await runSyncOnce(); }
-  finally { $('homeloading').hidden = true; }
+//
+// One at a time. Two at once would both start from the fingerprints of before either, and
+// read the whole folder twice; the second waits, and then finds nothing left to read.
+let syncQueue = Promise.resolve();
+function runSync(opts){
+  const run = syncQueue.then(async () => {
+    try { return await runSyncOnce(opts); }
+    finally { $('homeloading').hidden = true; }
+  });
+  syncQueue = run.catch(() => {});
+  return run;
 }
 
-async function runSyncOnce(){
+// Choose a folder and read it for the first time, with a count in `line`. Throws AbortError
+// when the picker is dismissed.
+//
+// ⚠️ The guard goes up BEFORE the picker opens: coming back from it is a resume, and a
+// resume (or the 30-second check) would start a sync of its own, with no count to show.
+async function pickAndRead(backend, line){
+  resumeScanning = true;
+  try {
+    const ref = await backend.pick();
+    line.textContent = 'Reading your folder…';
+    // A different folder invalidates every fingerprint held.
+    await store.putSync({ ref, fingerprints: {}, lastScan: null });
+    const r = await runSync({ say: text => { line.textContent = text; } });
+    lastScanAt = Date.now();
+    return r;
+  } finally { resumeScanning = false; }
+}
+
+// `say(text)`: where the first read of a folder shows how far it is.
+async function runSyncOnce({ say } = {}){
   const rec = await store.getSync();
   if(!rec) return 'No folder chosen yet.';
 
@@ -13227,12 +13252,15 @@ async function runSyncOnce(){
   // text from before it, in the store, until the next scan.
   const created = [], updated = [], failed = [];
   const fingerprints = {};
-  let plan, ignored, conflicts, scanned, complete, cp1252, missing = {}, goneIds = [];
+  let plan, ignored, conflicts, scanned, complete, cp1252, readAll, missing = {}, goneIds = [];
   await withPgnLock(async () => {
-    ({ plan, ignored, conflicts, scanned, complete, cp1252 } = await fsync.planSync(
+    ({ plan, ignored, conflicts, scanned, complete, cp1252, readAll } = await fsync.planSync(
       backend, rec.ref, rec.fingerprints || {}, id => store.getDeck(id),
-      { onChanged: () => { $('homeloading').hidden = false; } }));
+      { onChanged: () => { $('homeloading').hidden = false; },
+        onProgress: say && ((done, total) => say(`Reading your folder… ${done} / ${total}`)) }));
 
+    const toBuild = plan.filter(p => p.changed).length;
+    let building = 0;
     for(const p of plan){
       fingerprints[p.id] = p.fingerprint;
       const existing = await store.getDeck(p.id);
@@ -13261,6 +13289,10 @@ async function runSyncOnce(){
         continue;
       }
 
+      if(say){
+        say(`Preparing your openings… ${++building} / ${toBuild}`);
+        await yieldToUI();               // one deck's parse is one blocking chunk
+      }
       let built;
       try { built = buildDeck(p.sources, p.color); }
       catch(e){ failed.push(`${p.opening}: ${e.message}`); continue; }
@@ -13384,7 +13416,7 @@ async function runSyncOnce(){
     bits.push(`⚠️ ${plural(conflicts.length, 'sync conflict copy', 'sync conflict copies')} skipped`);
   if(progressMerged) bits.push('progress merged from the folder');
   // Windows-1252 files: the once-per-folder question (not awaited: it is a dialog).
-  if(canWrite) void offerUtf8(backend, rec.ref, cp1252).catch(() => {});
+  if(canWrite) void offerUtf8(backend, rec.ref, cp1252, readAll).catch(() => {});
   if(bookmarksMerged) bits.push(`${plural(bookmarksMerged, 'bookmark')} from the folder`);
   // A read-only folder is not in this summary: the home screen shows a warning banner
   // at the top, where it cannot be missed.
@@ -13652,13 +13684,9 @@ $('syncpick').addEventListener('click', async () => {
   const backend = fsync.backendFor(null);
   if(!backend){ $('syncmsg').textContent = 'Not available on this device.'; return; }
   try {
-    const ref = await backend.pick();
-    // A different folder invalidates every fingerprint we hold.
-    await store.putSync({ ref, fingerprints: {}, lastScan: null });
-    $('syncmsg').textContent = 'Reading folder…';
     // The one place the WHOLE summary is still shown: you just pointed the app at a
     // folder, so what it found in there is the answer to what you did.
-    const { text } = await runSync();
+    const { text } = await pickAndRead(backend, $('syncmsg'));
     await renderSettings();
     setMsg($('syncmsg'), text);
   } catch(e){

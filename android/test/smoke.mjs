@@ -352,6 +352,24 @@ console.log('\nfolderstore.js — where a deck\'s progress lives, and the two mi
   ok(both.state.cards.a && both.state.cards.b, 'cards from both files survive the merge');
   ok(both.state.days['2026-07-31'].n === 4, 'day tallies from the stray file survive too');
 
+  // Reading every deck's files in one call gives the same answers as one by one.
+  {
+    const asked = [];
+    const batch = { ...backend, async readFile(){ throw new Error('read one by one'); },
+      async readFiles(_r, paths){ asked.push(...paths); return new Map(paths.map(p => [p, disk[p] ?? null])); } };
+    const decks = [{ id: 'French-w', dir: DIR }, { id: 'Nimzo-b', dir: 'Black/Nimzo' }];
+    const texts = await FS.readStateTexts(batch, {}, decks);
+    ok(asked.length === 6, 'one call asks for every place a deck\'s progress can be');
+    const same = await FS.readDeckState(batch, {}, 'French-w', DIR, texts);
+    ok(JSON.stringify(same) === JSON.stringify(both), 'the batch read merges like the single reads');
+    const none = await FS.readDeckState(batch, {}, 'Nimzo-b', 'Black/Nimzo', texts);
+    ok(none.state === null && !none.failed, 'a deck with no file is empty, not failed');
+    texts.set('White/French/.w-French.json', new Error('provider said no'));
+    const bad = await FS.readDeckState(batch, {}, 'French-w', DIR, texts);
+    ok(bad.failed === true && bad.state === null, 'an unreadable file is reported as failed, not as missing');
+    ok(await FS.readStateTexts(backend, {}, decks) === null, 'a backend without the call reads one by one');
+  }
+
   // An opening removed from the folder takes its scheduling with it. The file in
   // the folder went with the folder; any copy left in an older location must go too, or
   // re-adding the same opening would silently inherit stale progress.
@@ -477,12 +495,31 @@ console.log('\nfoldersync.js — planSync against a fake backend');
   ok(first.plan.find(p => p.id === 'Sicilian-w').sources[0].path === 'Open/Nf3.pgn',
      'sources are stored relative to the opening folder, not the picked root');
   ok(first.plan.every(p => p.dir), 'every planned deck carries the folder to write its progress into');
+  ok(first.readAll === true, 'a first scan says it read every file');
   ok(first.scanned === 2, 'the scan reports how many files it actually saw');
 
   // Sync removes decks the folder no longer has, so "which ids does the folder still
   // contain?" is load-bearing: it is the set everything else is diffed against.
   ok(first.plan.map(p => p.id).sort().join() === 'Caro-Kann-b,Sicilian-w',
      'the plan names exactly the decks the folder currently holds');
+
+  // The count the first read shows: from 0 to every file, never past it, and the reads go
+  // out in batches rather than one call per file.
+  {
+    const many = Object.fromEntries(Array.from({ length: 70 }, (_, i) =>
+      [`White/Deck ${i % 3}/${i}.pgn`, { text: PGN, size: 1, modified: 1 }]));
+    let calls = 0; const seen = [];
+    const big = {
+      list: async () => Object.keys(many).map(path => ({ path, size: 1, modified: 1 })),
+      read: async (_r, paths) => { calls++; return paths.map(path => ({ path, text: many[path].text })); }
+    };
+    const r = await planSync(big, {}, {}, async () => null, { onProgress: (d, t) => seen.push(`${d}/${t}`) });
+    ok(seen.join() === '0/70,32/70,64/70,70/70', 'the first read counts its files up to the total');
+    ok(calls === 3, 'files are read in batches, across decks');
+    ok(r.plan.length === 3 && r.plan.reduce((n, p) => n + p.sources.length, 0) === 70
+       && r.plan.every(p => p.sources.every(s => many[`White/${p.opening}/${s.path}`])),
+       'every file lands in its own deck');
+  }
 
   // Pretend they were saved, then rescan with the fingerprints we recorded.
   const fps = {};
@@ -494,6 +531,7 @@ console.log('\nfoldersync.js — planSync against a fake backend');
   const second = await planSync(backend, {}, fps, lookup);
   ok(second.plan.every(p => !p.changed), 'an unchanged folder rebuilds nothing');
   ok(reads === 0, 'unchanged files are not re-read');
+  ok(second.readAll === false, 'and that scan does not claim to have read them');
 
   // Edit one file: only that deck should be touched.
   files['White/Sicilian/Open/Nf3.pgn'].text = '[Event "x"]\n1. e4 c5 2. Nc3 Nc6 3. g3 *\n';

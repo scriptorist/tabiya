@@ -221,6 +221,16 @@ const androidBackend = {
       throw e;
     }
   },
+  // Many small files in one call: a Map path -> text, null when the file is not there and
+  // an Error when it is there but could not be read. Looking files up one by one lists every
+  // folder on the way to each of them, which on a phone costs more than reading the PGNs.
+  async readFiles(ref, paths){
+    const { files, failed } = await Native.readFiles({ uri: ref.uri, paths });
+    const out = new Map(paths.map(p => [p, null]));
+    for(const f of files) out.set(f.path, f.text);
+    for(const p of failed) out.set(p, new Error('Could not read ' + p));
+    return out;
+  },
   // A PGN with its encoding ({ text, enc }), or null when it is not there.
   async readPgn(ref, path){
     try {
@@ -406,7 +416,10 @@ export function backendFor(ref){
 // deckLookup(id) -> stored deck record or null
 // `onChanged` is called once, before the first changed file is read — the home screen's
 // "Loading the changes…" line hangs on it, so a sync with nothing new says nothing.
-export async function planSync(backend, ref, fingerprints, deckLookup, { onChanged } = {}){
+// `onProgress(done, total)` counts the files read, for the first read of a folder.
+const READ_BATCH = 32;       // files per read: small enough for the count to move
+
+export async function planSync(backend, ref, fingerprints, deckLookup, { onChanged, onProgress } = {}){
   if(!backend) throw new Error('Folder syncing is not available on this device.');
 
   const entries = await backend.list(ref);
@@ -414,16 +427,26 @@ export async function planSync(backend, ref, fingerprints, deckLookup, { onChang
 
   const plan = [];
   const cp1252 = [];                       // root paths of the files read as Windows-1252
-  let told = false;
-  for(const group of decks){
-    const stored = await deckLookup(group.id);
-    const candidates = changedFiles(group, fingerprints?.[group.id]);
-    if(!told && (candidates.length || !stored)){ told = true; onChanged?.(); }
+  const work = [];
+  for(const group of decks)
+    work.push({ group, stored: await deckLookup(group.id),
+                candidates: changedFiles(group, fingerprints?.[group.id]) });
+  if(work.some(w => w.candidates.length || !w.stored)) onChanged?.();
 
-    // Backends address files by the path they reported from list(), which is relative
-    // to the picked ROOT ("White/Sicilian/Open/Nf3.pgn"). Decks store paths relative to
-    // their own opening folder ("Open/Nf3.pgn"). Ask with the former, record the latter.
-    const fresh = await backend.read(ref, candidates.map(f => f.path));
+  // Backends address files by the path they reported from list(), which is relative
+  // to the picked ROOT ("White/Sicilian/Open/Nf3.pgn"). Decks store paths relative to
+  // their own opening folder ("Open/Nf3.pgn"). Ask with the former, record the latter.
+  // Read across the decks, not deck by deck: a backend reads a batch several files at a time.
+  const wanted = work.flatMap(w => w.candidates.map(f => f.path));
+  const read = new Map();
+  for(let i = 0; i < wanted.length; i += READ_BATCH){
+    onProgress?.(i, wanted.length);
+    for(const f of await backend.read(ref, wanted.slice(i, i + READ_BATCH))) read.set(f.path, f);
+  }
+  if(wanted.length) onProgress?.(wanted.length, wanted.length);
+
+  for(const { group, stored, candidates } of work){
+    const fresh = candidates.map(f => read.get(f.path)).filter(Boolean);
     for(const f of fresh) if(f.enc === 'cp1252') cp1252.push(f.path);
     const relOf = new Map(candidates.map(f => [f.path, f.rel]));
     const freshFiles = fresh.map(f => ({ rel: relOf.get(f.path) ?? f.path, text: f.text }));
@@ -441,5 +464,7 @@ export async function planSync(backend, ref, fingerprints, deckLookup, { onChang
 
   // `complete`: false when the backend stopped at its file cap, so a deck missing from
   // this listing may still be there; the sync then removes nothing.
-  return { plan, ignored, conflicts, scanned: entries.length, complete: !entries.truncated, cp1252 };
+  // `readAll`: every file listed was read just now, so `cp1252` names all there are.
+  return { plan, ignored, conflicts, scanned: entries.length, complete: !entries.truncated, cp1252,
+           readAll: !entries.truncated && read.size === entries.length };
 }

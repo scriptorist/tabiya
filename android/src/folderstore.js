@@ -151,20 +151,38 @@ export function serializeProgressFile(deckId, cards, days){
 // studied offline on a build that writes the older layout, say). Fallback-only would leave those reviews
 // sitting invisible in .tabiya/ forever; merging is already what these files know how
 // to do, and the loser of a merge is only ever an older review of the same card.
-export async function readDeckState(backend, ref, deckId, dir){
+//
+// `failed` is true when a file could not be read. ⚠️ That is not "no file": a caller that
+// took it for one would write this device's copy over progress it never saw.
+//
+// `texts` is what readStateTexts() returned, when the backend can read many files at once.
+export async function readDeckState(backend, ref, deckId, dir, texts = null){
+  const readFile = async path => {
+    if(!texts?.has(path)) return backend.readFile(ref, path);
+    const t = texts.get(path);
+    if(t instanceof Error) throw t;
+    return t;
+  };
   try {
     let state = dir
-      ? parseProgressFile(await backend.readFile(ref, deckProgressPath(dir, deckId)))
+      ? parseProgressFile(await readFile(deckProgressPath(dir, deckId)))
       : null;
     let legacy = false;
     for(const path of legacyProgressPaths(deckId)){
-      const old = parseProgressFile(await backend.readFile(ref, path));
+      const old = parseProgressFile(await readFile(path));
       if(!old) continue;
       legacy = true;
       state = state ? mergeProgressFile(state, old) : old;
     }
-    return { state, legacy };
-  } catch { return { state: null, legacy: false }; }
+    return { state, legacy, failed: false };
+  } catch { return { state: null, legacy: false, failed: true }; }
+}
+
+// The progress files of every deck in one read, or null when the backend has no such call.
+export async function readStateTexts(backend, ref, decks){
+  if(!backend.readFiles) return null;
+  return backend.readFiles(ref, decks.flatMap(({ id, dir }) =>
+    [...(dir ? [deckProgressPath(dir, id)] : []), ...legacyProgressPaths(id)]));
 }
 
 // `cleanLegacy` deletes the older copies after a successful write — asked for once per

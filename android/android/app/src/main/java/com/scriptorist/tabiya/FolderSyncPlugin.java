@@ -27,8 +27,15 @@ import java.nio.charset.CodingErrorAction;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.concurrent.Callable;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
 
 /**
  * Reads a user-chosen folder of PGN files so decks can follow a Syncthing folder.
@@ -50,6 +57,33 @@ public class FolderSyncPlugin extends Plugin {
     private static final int MAX_FILES = 5000;
     /** A repertoire PGN is a few KB; anything this big is not one. */
     private static final long MAX_FILE_BYTES = 4L * 1024 * 1024;
+
+    /**
+     * Folder and file reads run several at a time. Each one is a round trip to Android's
+     * document provider, slow on its own; the provider answers several callers at once.
+     */
+    private static final int READERS = 8;
+    private final ExecutorService readers = Executors.newFixedThreadPool(READERS);
+
+    /** Runs the tasks on the readers; the answers come back in the tasks' order. */
+    private <T> List<T> inParallel(List<Callable<T>> tasks) throws Exception {
+        List<Future<T>> running = new ArrayList<>();
+        for (Callable<T> t : tasks) running.add(readers.submit(t));
+        List<T> out = new ArrayList<>();
+        try {
+            for (Future<T> f : running) out.add(f.get());
+        } catch (ExecutionException e) {
+            for (Future<T> f : running) f.cancel(false);
+            throw e.getCause() instanceof Exception ? (Exception) e.getCause() : e;
+        }
+        return out;
+    }
+
+    @Override
+    protected void handleOnDestroy() {
+        readers.shutdown();
+        super.handleOnDestroy();
+    }
 
     /**
      * Relative path -> SAF document id, from the most recent list() call. read() takes
@@ -150,7 +184,7 @@ public class FolderSyncPlugin extends Plugin {
         cachedTreeUri = uriStr;
 
         try {
-            walk(treeUri, DocumentsContract.getTreeDocumentId(treeUri), "", entries, 0);
+            walk(treeUri, entries);
         } catch (Exception e) {
             call.reject("Could not read that folder: " + e.getMessage());
             return;
@@ -166,11 +200,37 @@ public class FolderSyncPlugin extends Plugin {
         call.resolve(ret);
     }
 
-    private void walk(Uri treeUri, String parentDocId, String prefix,
-                      List<JSObject> out, int depth) {
-        if (depth > MAX_DEPTH || out.size() >= MAX_FILES) return;
+    /** One folder of the tree: its path from the root and, once listed, what is in it. */
+    private static final class Folder {
+        final String docId, path;
+        final List<Folder> folders = new ArrayList<>();
+        final List<JSObject> files = new ArrayList<>();
+        final List<String> fileIds = new ArrayList<>();
+        Folder(String docId, String path) { this.docId = docId; this.path = path; }
+    }
 
-        Uri childrenUri = DocumentsContract.buildChildDocumentsUriUsingTree(treeUri, parentDocId);
+    /** Lists the tree one level at a time, the folders of a level in parallel. */
+    private void walk(Uri treeUri, List<JSObject> out) throws Exception {
+        List<Folder> level = new ArrayList<>();
+        level.add(new Folder(DocumentsContract.getTreeDocumentId(treeUri), ""));
+        for (int depth = 0; depth <= MAX_DEPTH && !level.isEmpty(); depth++) {
+            List<Callable<Folder>> tasks = new ArrayList<>();
+            for (Folder f : level) tasks.add(() -> listFolder(treeUri, f));
+            List<Folder> next = new ArrayList<>();
+            for (Folder f : inParallel(tasks)) {
+                for (int i = 0; i < f.files.size(); i++) {
+                    if (out.size() >= MAX_FILES) return;
+                    out.add(f.files.get(i));
+                    docIdCache.put(f.files.get(i).getString("path"), f.fileIds.get(i));
+                }
+                next.addAll(f.folders);
+            }
+            level = next;
+        }
+    }
+
+    private Folder listFolder(Uri treeUri, Folder folder) {
+        Uri childrenUri = DocumentsContract.buildChildDocumentsUriUsingTree(treeUri, folder.docId);
         ContentResolver resolver = getContext().getContentResolver();
 
         // try-with-resources: a leaked cursor here would leak per sync, every launch.
@@ -183,7 +243,7 @@ public class FolderSyncPlugin extends Plugin {
         }, null, null, null)) {
             // A folder the provider will not list fails the scan: skipping it would
             // look exactly like its openings having been deleted.
-            if (c == null) throw new RuntimeException("the folder \"" + (prefix.isEmpty() ? "." : prefix) + "\" could not be listed");
+            if (c == null) throw new RuntimeException("the folder \"" + (folder.path.isEmpty() ? "." : folder.path) + "\" could not be listed");
 
             while (c.moveToNext()) {
                 String docId = c.getString(0);
@@ -196,23 +256,22 @@ public class FolderSyncPlugin extends Plugin {
                 // Sync conflicts and editor droppings: never repertoire files.
                 if (name.startsWith(".") || name.equals("__MACOSX")) continue;
 
-                String path = prefix.isEmpty() ? name : prefix + "/" + name;
+                String path = folder.path.isEmpty() ? name : folder.path + "/" + name;
 
                 if (DocumentsContract.Document.MIME_TYPE_DIR.equals(mime)) {
-                    walk(treeUri, docId, path, out, depth + 1);
+                    folder.folders.add(new Folder(docId, path));
                 } else {
                     if (!name.toLowerCase().endsWith(".pgn")) continue;
-                    if (out.size() >= MAX_FILES) return;
-
                     JSObject o = new JSObject();
                     o.put("path", path);
                     o.put("size", size);
                     o.put("modified", modified);
-                    out.add(o);
-                    docIdCache.put(path, docId);
+                    folder.files.add(o);
+                    folder.fileIds.add(docId);
                 }
             }
         }
+        return folder;
     }
 
     // ------------------------------------------------------------------
@@ -240,8 +299,7 @@ public class FolderSyncPlugin extends Plugin {
             docIdCache.clear();
             cachedTreeUri = uriStr;
             try {
-                walk(treeUri, DocumentsContract.getTreeDocumentId(treeUri),
-                        "", new ArrayList<>(), 0);
+                walk(treeUri, new ArrayList<>());
             } catch (Exception e) {
                 call.reject("Could not read that folder: " + e.getMessage());
                 return;
@@ -251,29 +309,41 @@ public class FolderSyncPlugin extends Plugin {
         JSArray files = new JSArray();
         JSArray failed = new JSArray();
 
+        List<Callable<JSObject>> tasks = new ArrayList<>();
         for (String path : wanted) {
             String docId = docIdCache.get(path);
-            if (docId == null) { failed.put(path); continue; }
-            try {
-                Uri fileUri = DocumentsContract.buildDocumentUriUsingTree(treeUri, docId);
-                byte[] bytes = readAll(fileUri);
-                if (bytes == null) { failed.put(path); continue; }
-
-                JSObject o = new JSObject();
-                String[] d = decode(bytes);
-                o.put("path", path);
-                o.put("text", d[0]);
-                o.put("enc", d[1]);
-                files.put(o);
-            } catch (Exception e) {
-                failed.put(path);
+            tasks.add(() -> docId == null ? null : readOne(treeUri, docId, path));
+        }
+        try {
+            List<JSObject> read = inParallel(tasks);
+            for (int i = 0; i < read.size(); i++) {
+                if (read.get(i) == null) failed.put(wanted.get(i)); else files.put(read.get(i));
             }
+        } catch (Exception e) {
+            call.reject("Could not read that folder: " + e.getMessage());
+            return;
         }
 
         JSObject ret = new JSObject();
         ret.put("files", files);
         ret.put("failed", failed);
         call.resolve(ret);
+    }
+
+    /** { path, text, enc }, or null when the file could not be read. */
+    private JSObject readOne(Uri treeUri, String docId, String path) {
+        try {
+            byte[] bytes = readAll(DocumentsContract.buildDocumentUriUsingTree(treeUri, docId));
+            if (bytes == null) return null;
+            String[] d = decode(bytes);
+            JSObject o = new JSObject();
+            o.put("path", path);
+            o.put("text", d[0]);
+            o.put("enc", d[1]);
+            return o;
+        } catch (Exception e) {
+            return null;
+        }
     }
 
     private byte[] readAll(Uri fileUri) throws Exception {
@@ -395,6 +465,85 @@ public class FolderSyncPlugin extends Plugin {
             call.resolve(ret);
         } catch (Exception e) {
             call.reject("Could not read " + path + ": " + e.getMessage());
+        }
+    }
+
+    /** Display name -> document id of everything in one folder, hidden files included. */
+    private Map<String, String> childrenOf(Uri treeUri, String parentDocId) {
+        Map<String, String> out = new HashMap<>();
+        Uri childrenUri = DocumentsContract.buildChildDocumentsUriUsingTree(treeUri, parentDocId);
+        try (Cursor c = getContext().getContentResolver().query(childrenUri, new String[]{
+                DocumentsContract.Document.COLUMN_DOCUMENT_ID,
+                DocumentsContract.Document.COLUMN_DISPLAY_NAME
+        }, null, null, null)) {
+            // Not listed is not empty: the caller must not take its files for missing ones.
+            if (c == null) throw new RuntimeException("a folder could not be listed");
+            while (c.moveToNext()) if (c.getString(1) != null) out.put(c.getString(1), c.getString(0));
+        }
+        return out;
+    }
+
+    /**
+     * readFile for many paths at once. Every folder on the way is listed ONCE, however many
+     * of the files are in it. A path in neither `files` nor `failed` does not exist.
+     */
+    @PluginMethod
+    public void readFiles(PluginCall call) {
+        String uriStr = call.getString("uri");
+        JSArray paths = call.getArray("paths");
+        if (uriStr == null || paths == null) { call.reject("readFiles needs a uri and paths."); return; }
+
+        Uri treeUri = Uri.parse(uriStr);
+        if (!hasPersistedRead(treeUri)) {
+            call.reject("Tabiya no longer has permission to read that folder.", "NO_PERMISSION");
+            return;
+        }
+
+        try {
+            List<String> wanted = paths.toList();
+            Map<String, String> ids = new HashMap<>();      // path -> document id, found so far
+            ids.put("", DocumentsContract.getTreeDocumentId(treeUri));
+            Set<String> level = new LinkedHashSet<>();
+            level.add("");
+            for (int depth = 1; !level.isEmpty(); depth++) {
+                List<String> folders = new ArrayList<>(level);
+                List<Callable<Map<String, String>>> lists = new ArrayList<>();
+                for (String f : folders) lists.add(() -> childrenOf(treeUri, ids.get(f)));
+                List<Map<String, String>> children = inParallel(lists);
+                level.clear();
+                for (String path : wanted) {
+                    String[] parts = path.split("/");
+                    if (parts.length < depth) continue;
+                    String parent = String.join("/", java.util.Arrays.copyOf(parts, depth - 1));
+                    int at = folders.indexOf(parent);
+                    String id = at < 0 ? null : children.get(at).get(parts[depth - 1]);
+                    if (id == null) continue;
+                    String here = parent.isEmpty() ? parts[depth - 1] : parent + "/" + parts[depth - 1];
+                    ids.put(here, id);
+                    if (parts.length > depth) level.add(here);
+                }
+            }
+
+            List<String> found = new ArrayList<>();
+            List<Callable<JSObject>> tasks = new ArrayList<>();
+            for (String path : wanted) {
+                String id = ids.get(path);
+                if (id == null) continue;
+                found.add(path);
+                tasks.add(() -> readOne(treeUri, id, path));
+            }
+            JSArray files = new JSArray();
+            JSArray failed = new JSArray();
+            List<JSObject> read = inParallel(tasks);
+            for (int i = 0; i < read.size(); i++) {
+                if (read.get(i) == null) failed.put(found.get(i)); else files.put(read.get(i));
+            }
+            JSObject ret = new JSObject();
+            ret.put("files", files);
+            ret.put("failed", failed);
+            call.resolve(ret);
+        } catch (Exception e) {
+            call.reject("Could not read that folder: " + e.getMessage());
         }
     }
 
