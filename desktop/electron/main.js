@@ -7,7 +7,7 @@
 // It also spawns UCI engines. That is why this file talks to the
 // renderer through a named channel list rather than a general "run anything" bridge —
 // the engine work should extend the list, not widen the hole.
-const { app, BrowserWindow, Menu, ipcMain, dialog, shell } = require('electron');
+const { app, BrowserWindow, Menu, ipcMain, dialog, session, shell } = require('electron');
 const path = require('node:path');
 const folder = require('./folder');
 const engine = require('./engine');
@@ -87,7 +87,8 @@ function createWindow(){
       contextIsolation: true,
       nodeIntegration: false,
       sandbox: false,                   // the preload needs require() for ipcRenderer
-      backgroundThrottling: false       // an analysis goes on with the window hidden
+      backgroundThrottling: false,      // an analysis goes on with the window hidden
+      spellcheck: false                 // not enough by itself: see setSpellCheckerLanguages below
     }
   });
 
@@ -295,6 +296,10 @@ if(!FIRST) app.quit();
 else if(!MCP_MODE && !DEV_URL) app.on('second-instance', () => { if(mainWindow){ mainWindow.show(); mainWindow.focus(); } });
 
 if(!MCP_MODE && FIRST) app.whenReady().then(() => {
+  // Electron downloads a spelling dictionary from Google's servers on Windows and Linux, even
+  // with `spellcheck: false`. With no languages there is nothing to download, and Tabiya never
+  // goes online by itself. Before the first window: that is what starts the download.
+  session.defaultSession.setSpellCheckerLanguages([]);
   Menu.setApplicationMenu(process.platform === 'darwin'
     ? Menu.buildFromTemplate([{ role: 'appMenu' }, { role: 'editMenu' }]) : null);
   mcp.init({ userData: app.getPath('userData'), window: () => mainWindow, ipcMain });

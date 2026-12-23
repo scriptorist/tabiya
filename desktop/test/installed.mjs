@@ -4,7 +4,8 @@
 // The other tests run the source tree. This one answers what they cannot: whether what the
 // installer put on the disk opens at all. The Installers workflow runs it on each system.
 import { spawn, execFileSync } from 'node:child_process';
-import { mkdirSync, writeFileSync, existsSync } from 'node:fs';
+import { mkdirSync, writeFileSync, existsSync, readdirSync } from 'node:fs';
+import { homedir } from 'node:os';
 import path from 'node:path';
 
 const [bin, out, ...extra] = process.argv.slice(2);
@@ -80,6 +81,14 @@ try {
       `$i=New-Object Drawing.Bitmap $b.Width,$b.Height; [Drawing.Graphics]::FromImage($i).CopyFromScreen(0,0,0,0,$i.Size); ` +
       `$i.Save('${screen.replaceAll("'", "''")}')`], { timeout: 60000 });
   } catch(e){ console.log('No picture of the whole screen: ' + e.message); }
+  // Electron would download a spelling dictionary by itself (Windows, Linux): main.js stops it.
+  const profile = extra.find(a => a.startsWith('--user-data-dir='))?.slice('--user-data-dir='.length)
+    || path.join(process.platform === 'win32' ? process.env.APPDATA
+      : process.platform === 'darwin' ? path.join(homedir(), 'Library', 'Application Support')
+      : process.env.XDG_CONFIG_HOME || path.join(homedir(), '.config'), 'tabiya-desktop');
+  check(existsSync(profile), 'its profile is in ' + profile);
+  const dicts = path.join(profile, 'Dictionaries');
+  check(!existsSync(dicts) || !readdirSync(dicts).length, 'no spelling dictionary was downloaded');
   check(!gone, 'still running at the end');
 } catch(e){ check(false, 'opens: ' + e.message); }
 
