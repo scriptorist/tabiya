@@ -4,11 +4,18 @@
   --bg:#f6f6f8; --fg:#1c1c21; --muted:#65656f; --accent:#2f6fd0; --on-accent:#fff;
   --card:#fff; --line:#d8d8e0; --shadow:0 10px 34px rgb(20 20 40 / .10);
 }
+/* Dark, twice: for a dark system, and for the theme button. Keep both the same. */
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-theme="light"]) {
     --bg:#0f1011; --fg:#e6e7e9; --muted:#a0a3a8; --accent:#5f8fdc; --on-accent:#0b1220;
     --card:#1d1e22; --line:#3d3f46; --shadow:0 0 38px rgb(255 255 255 / .13);
   }
+}
+:root[data-theme="light"] { color-scheme:light; }
+:root[data-theme="dark"] {
+  color-scheme:dark;
+  --bg:#0f1011; --fg:#e6e7e9; --muted:#a0a3a8; --accent:#5f8fdc; --on-accent:#0b1220;
+  --card:#1d1e22; --line:#3d3f46; --shadow:0 0 38px rgb(255 255 255 / .13);
 }
 * { box-sizing:border-box; }
 html { scroll-behavior:smooth; }
@@ -26,9 +33,11 @@ img { display:block; max-width:100%; height:auto; }
 
 header .wrap { display:flex; align-items:center; justify-content:space-between; padding-block:18px; }
 .brand { display:flex; align-items:center; gap:12px; font-weight:700; font-size:27px; letter-spacing:-.01em; color:var(--fg); text-decoration:none; }
-nav { display:flex; gap:24px; font-size:16px; }
+nav { display:flex; align-items:center; gap:24px; font-size:16px; }
 nav a { color:var(--fg); text-decoration:none; }
-nav a:hover { color:var(--accent); }
+nav a:hover, #theme:hover { color:var(--accent); }
+#theme { margin:0 -9px; padding:9px; border:0; background:none; color:var(--fg); cursor:pointer; }
+#theme svg { fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
 
 h1 { font-size:clamp(36px, 6vw, 60px); line-height:1.1; letter-spacing:-.02em; margin:0 0 18px; text-wrap:balance; }
 h2 { font-size:clamp(26px, 3.6vw, 36px); line-height:1.2; letter-spacing:-.01em; margin:0 0 14px; text-wrap:balance; }
@@ -52,8 +61,13 @@ section { padding-block:84px 0; }
 .shot-block { margin-top:36px; }
 .two { display:grid; grid-template-columns:1fr 1fr; gap:56px; align-items:center; }
 .pair { display:grid; grid-template-columns:1fr 1fr; gap:28px; margin-top:36px; }
-.only-dark { display:none; }
-@media (prefers-color-scheme: dark) { .only-light { display:none; } .only-dark { display:block; } }
+.only-dark, .sun { display:none; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) :is(.only-light, .moon) { display:none; }
+  :root:not([data-theme="light"]) :is(.only-dark, .sun) { display:block; }
+}
+:root[data-theme="dark"] :is(.only-light, .moon) { display:none; }
+:root[data-theme="dark"] :is(.only-dark, .sun) { display:block; }
 figure { margin:0; }
 figcaption { margin-top:14px; font-size:16px; color:var(--muted); }
 figcaption b { color:var(--fg); }
@@ -77,7 +91,16 @@ figcaption b { color:var(--fg); }
 .facts li { padding:16px 0; border-top:1px solid var(--line); }
 
 footer { margin-top:84px; border-top:1px solid var(--line); font-size:16px; color:var(--muted); }
-footer .wrap { display:flex; flex-wrap:wrap; justify-content:space-between; gap:8px 24px; padding-block:26px; }
+/* One row: scriptorist, Privacy, Report a problem. The privacy text opens below it, across the page. */
+footer .wrap { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); padding-block:26px; }
+footer .wrap > span { grid-row:1; grid-column:1; z-index:1; place-self:start; }
+footer .wrap > span + span { grid-column:2; justify-self:end; }
+footer details { grid-row:1; grid-column:1 / -1; }
+summary { width:fit-content; margin-inline:auto; list-style:none; cursor:pointer; text-decoration:underline; text-underline-offset:.18em; }
+summary::-webkit-details-marker { display:none; }
+summary:hover { color:var(--accent); }
+details .narrow { padding-top:28px; }
+details li b { color:var(--fg); }
 
 @media (max-width:760px) {
   body { font-size:17px; }
@@ -91,6 +114,7 @@ footer .wrap { display:flex; flex-wrap:wrap; justify-content:space-between; gap:
   .brand img { width:38px; height:38px; }
   nav { gap:12px; font-size:15px; }
   .btn { width:100%; }
+  footer { font-size:15px; }
   /* Only the middle of the drill, so the board stays readable. */
   .drill { aspect-ratio:2 / 3; object-fit:cover; }
   /* The phone shots scroll sideways instead of shrinking until nothing can be read. */

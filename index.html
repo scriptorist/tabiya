@@ -18,6 +18,10 @@
 <meta property="og:image:height" content="640">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="stylesheet" href="style.css">
+<script>
+// The theme follows the system until the visitor picks the other one.
+try { const t = localStorage.getItem('theme'); if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t; } catch {}
+</script>
 </head>
 <body>
 
@@ -26,8 +30,11 @@
     <a class="brand" href="#top"><img src="images/icon.svg" width="46" height="46" alt="">Tabiya</a>
     <nav>
       <a href="#download">Download</a>
-      <a href="#privacy">Privacy</a>
       <a href="https://github.com/scriptorist/tabiya">GitHub</a>
+      <button id="theme" type="button" hidden>
+        <svg class="moon" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M20.5 14.2A8.5 8.5 0 0 1 9.8 3.5a8.5 8.5 0 1 0 10.7 10.7z"/></svg>
+        <svg class="sun" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.5 1.5M17.2 17.2l1.5 1.5M5.3 18.7l1.5-1.5M17.2 6.8l1.5-1.5"/></svg>
+      </button>
     </nav>
   </div>
 </header>
@@ -148,30 +155,57 @@
   </div>
 </section>
 
-<section class="wrap" id="privacy">
-  <div class="narrow">
-    <h2>Privacy</h2>
-    <p>Tabiya has no accounts, no ads and no tracking. I don't collect any data about you or your repertoire.</p>
-    <ul class="facts">
-      <li><b>Android:</b> the app doesn't have Android's internet permission, so it can't go online.</li>
-      <li><b>Desktop:</b> the app doesn't upload your files. On Windows and Linux, it downloads a spelling dictionary from Google's servers.</li>
-      <li><b>Lichess:</b> if you turn on the "Open in Lichess" button, clicking it opens that position on lichess.org.</li>
-      <li><b>AI assistants:</b> the desktop app includes an <a href="https://github.com/scriptorist/tabiya#use-it-with-an-ai-assistant-mcp">MCP server</a>, off by default. If you turn it on, the assistant you connect can read your repertoire, and an online one will send what it reads to its provider.</li>
-      <li><b>Syncing:</b> if you sync your folder, your provider's privacy policy applies.</li>
-      <li><b>This website:</b> no cookies and no analytics. It's hosted on GitHub Pages, and GitHub logs visitors' IP addresses for security.</li>
-    </ul>
-    <p class="small">Questions? <a href="https://github.com/scriptorist/tabiya/issues">Ask on GitHub</a>. Last updated: December 23, 2026.</p>
-  </div>
-</section>
-
 </main>
 
 <footer>
   <div class="wrap">
     <span>Made by <a href="https://github.com/scriptorist">scriptorist</a></span>
     <span><a href="https://github.com/scriptorist/tabiya/issues">Report a problem</a></span>
+    <details id="privacy">
+      <summary>Privacy</summary>
+      <div class="narrow">
+        <p>Tabiya has no accounts, no ads and no tracking. I don't collect any data about you or your repertoire.</p>
+        <ul class="facts">
+          <li><b>Android:</b> the app doesn't have Android's internet permission, so it can't go online.</li>
+          <li><b>Desktop:</b> the app doesn't upload your files. On Windows and Linux, it downloads a spelling dictionary from Google's servers.</li>
+          <li><b>Lichess:</b> if you turn on the "Open in Lichess" button, clicking it opens that position on lichess.org.</li>
+          <li><b>AI assistants:</b> the desktop app includes an <a href="https://github.com/scriptorist/tabiya#use-it-with-an-ai-assistant-mcp">MCP server</a>, off by default. If you turn it on, the assistant you connect can read your repertoire, and an online one will send what it reads to its provider.</li>
+          <li><b>Syncing:</b> if you sync your folder, your provider's privacy policy applies.</li>
+          <li><b>This website:</b> no cookies and no analytics. If you change the theme, your choice is saved only in your browser. It's hosted on GitHub Pages, and GitHub logs visitors' IP addresses for security.</li>
+        </ul>
+        <p class="small">Questions? <a href="https://github.com/scriptorist/tabiya/issues">Ask on GitHub</a>. Last updated: December 23, 2026.</p>
+      </div>
+    </details>
   </div>
 </footer>
+
+<script>
+{
+  const root = document.documentElement, system = matchMedia('(prefers-color-scheme: dark)'), button = document.getElementById('theme');
+  const isDark = () => root.dataset.theme ? root.dataset.theme === 'dark' : system.matches;
+  const show = () => {
+    for (const s of document.querySelectorAll('picture source')) s.media = isDark() ? 'all' : 'not all';
+    button.title = isDark() ? 'Light theme' : 'Dark theme';
+    button.setAttribute('aria-label', button.title);
+  };
+  button.onclick = () => {
+    const theme = isDark() ? 'light' : 'dark', same = (theme === 'dark') === system.matches;
+    if (same) delete root.dataset.theme; else root.dataset.theme = theme;
+    try { if (same) localStorage.removeItem('theme'); else localStorage.setItem('theme', theme); } catch {}
+    show();
+  };
+  system.addEventListener('change', show);
+  button.hidden = false;
+  show();
+
+  // Privacy: scroll to the text when it opens, and open it for tabiya.dev/#privacy.
+  const privacy = document.getElementById('privacy');
+  const fromLink = () => { if (location.hash === '#privacy') privacy.open = true; };
+  privacy.addEventListener('toggle', () => { if (privacy.open) privacy.scrollIntoView(); });
+  addEventListener('hashchange', fromLink);
+  fromLink();
+}
+</script>
 
 </body>
 </html>
