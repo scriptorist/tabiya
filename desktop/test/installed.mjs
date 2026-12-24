@@ -5,13 +5,25 @@
 // installer put on the disk opens at all. The Installers workflow runs it on each system.
 import { spawn, execFileSync } from 'node:child_process';
 import { mkdirSync, writeFileSync, existsSync, readdirSync } from 'node:fs';
-import { homedir } from 'node:os';
+import { createServer } from 'node:net';
+import { homedir, tmpdir } from 'node:os';
 import path from 'node:path';
 
 const [bin, out, ...extra] = process.argv.slice(2);
 if(!bin || !out){ console.error('usage: node test/installed.mjs <binary> <screenshot folder> [app arguments]'); process.exit(2); }
 if(!existsSync(bin)){ console.error('Not installed: ' + bin); process.exit(1); }
 mkdirSync(out, { recursive: true });
+
+// The app holds a Unix socket so that only one copy runs. Where a sandbox forbids those, Electron
+// would crash at the start: say so instead. Windows uses no such socket.
+if(process.platform !== 'win32'){
+  const denied = await new Promise(res => {
+    const probe = createServer();
+    probe.on('error', e => res(['EPERM', 'EACCES'].includes(e.code) ? e : null));
+    probe.listen(path.join(tmpdir(), `tabiya-${process.pid}.sock`), () => probe.close(() => res(null)));
+  });
+  if(denied){ console.error(`Unix sockets are blocked here (${denied.code}): run this outside the sandbox.`); process.exit(3); }
+}
 
 const PORT = process.env.CDP_PORT || 9222;
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -56,15 +68,18 @@ try {
   const js = async expression => (await send('Runtime.evaluate', { expression, returnByValue: true })).result?.result?.value;
 
   await send('Runtime.enable');
+  // Without a folder yet, Home gives way to the welcome screen after a moment.
+  const READY = `!!document.querySelector('#intro')?.checkVisibility() ||
+    (!!document.querySelector('#home')?.checkVisibility() && !document.querySelector('#homeloading')?.checkVisibility())`;
   let home = false;
   for(let i = 0; i < 60 && !home && !gone; i++){
-    home = await js(`!!document.querySelector('#home')?.checkVisibility() && !document.querySelector('#homeloading')?.checkVisibility()`);
+    home = await js(READY);
     if(!home) await sleep(500);
   }
   await sleep(1500);
   const url = await js('location.href');
   check(/app\.asar/.test(url || ''), 'runs from the installed package: ' + url);
-  check(home, 'the home screen is showing');
+  check(home, 'the home or welcome screen is showing');
   check(!uncaught.length, 'no uncaught errors' + uncaught.map(e => '\n      ' + e).join(''));
   console.log('\nOn screen:\n' + (await js('document.body.innerText') || '').replace(/\n+/g, '\n').slice(0, 600) + '\n');
 
