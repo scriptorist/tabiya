@@ -233,7 +233,8 @@ const TOOLS = [
     name: 'cut_after',
     annotations: { ...WRITE, destructiveHint: true },
     description: 'End a line on a move (Tabiya\'s Trim → Cut): everything after `move` in ' +
-      'its line goes, at every place in the deck; the move and its own comments stay, and it ' +
+      'its line goes, at every place in the deck; the move, its own comments and the variations ' +
+      'written beside it stay, and it ' +
       'gets the [%tab end] marker (the line ends there on purpose; a deck run\'s Short lines ' +
       'never bookmarks it) unless `end` is false. Moves and comments after it are discarded. ' +
       'Undo with undo_last.',

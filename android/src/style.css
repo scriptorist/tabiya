@@ -1726,9 +1726,6 @@ button.danger:hover:not(:disabled), button.danger:focus-visible {
 /* Two moves' first step: the main move picked on its card, the other one dimmed. */
 .extendpick.twomain { box-shadow:0 0 0 2px var(--accent); }
 .extendpick.twoother { opacity:.5; }
-/* "← Change the main move": a quiet way back, not a fourth choice. */
-button.tiny-link { border:0; background:transparent; color:var(--muted); padding:.2rem 0; font-size:.85rem; text-align:left; }
-button.tiny-link:hover { color:var(--fg); }
 
 /* The summary after a write — the decision, then a list, then where (gray). */
 .donesum { display:inline-block; text-align:left; margin:0 auto .7rem; max-width:100%; }

@@ -696,7 +696,8 @@ export function moveCounts(text){
 // other writer here, and both report what they throw away.
 
 // Everything after `san` (played from `fenKey`) in its branch goes; the move itself and
-// its own comments stay, so the line now ENDS on it. Nested variations below it go too:
+// its own comments stay, so the line now ENDS on it. The variations written right after it
+// stay too: they are alternatives TO the move, not part of its line. The ones further on go:
 // they were alternatives inside the part being cut.
 // What a removal ending at `end` leaves before the next token: a space, but nothing
 // before a ')' or at the end of the text.
@@ -710,12 +711,18 @@ export function cutAfterEdits(text, { fenKey, san, end = false }){
   walkAnnotated(text, (ev, run) => {
     if(posKey(ev.fen) !== fenKey || ev.san !== san) return;
     const r = run();
-    const span = branchSpan(text, r.insertAt, ev.depth);
-    if(!span.moves) return;
+    const from = continueAt(text, r.insertAt);         // past the variations beside the move
+    const span = branchSpan(text, from, ev.depth);
+    if(!span.own) return;
     discarded += span.moves;
     places++;
     const mark = end && !hasEnd(r.comments) ? ` { ${END_MARKER} }` : '';
-    edits.push({ start: r.insertAt, end: span.end, insert: mark + gapBefore(text, span.end) });
+    const gap = gapBefore(text, span.end);
+    if(from === r.insertAt) edits.push({ start: from, end: span.end, insert: mark + gap });
+    else {
+      if(mark) edits.push({ start: r.insertAt, end: r.insertAt, insert: mark });
+      edits.push({ start: from, end: span.end, insert: gap });
+    }
   });
   return { edits, places, discarded };
 }

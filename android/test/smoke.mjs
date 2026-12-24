@@ -2839,6 +2839,17 @@ for(const [how, wantMain, wantSide] of [['keep', 'Bb5', 'Bc4'], ['promote-keep',
   ok(PW.applyEdits(c, PW.cutAfterEdits(c, cq).edits).includes('3. Bb5 *'), 'end: a cut without `end` writes no marker');
   ok(buildDeck([{ path: 'a.pgn', text: cut }], 'w').cards.length === buildDeck([{ path: 'a.pgn', text: PW.applyEdits(c, PW.cutAfterEdits(c, cq).edits) }], 'w').cards.length,
      'end: the deck builds the same cards with the marker');
+  // Cutting on a move with side lines beside it: they are alternatives to it, and stay.
+  const s = '[Event "x"]\n\n1. e4 e5 2. Nf3 Nc6 3. Bb5 { [%tab ok] } ( 3. Bc4 Bc5 { [%tab side] } ) ( 3. d4 exd4 ) 3... a6 4. Ba4 ( 4. Bxc6 dxc6 ) 4... Nf6 *\n';
+  const sr = PW.cutAfterEdits(s, { ...cq, end: true }), so = PW.applyEdits(s, sr.edits);
+  ok(so.includes('3. Bb5 { [%tab ok] } { [%tab end] } ( 3. Bc4 Bc5 { [%tab side] } ) ( 3. d4 exd4 ) *') && sr.places === 1 && sr.discarded === 5,
+     'cut: the variations beside the move stay, the line after it goes');
+  ok(PW.lineEnds(so).ends.map(e => e.san).sort().join() === 'Bb5,Bc5,exd4', 'cut: and every line still ends where it should');
+  const sn = PW.cutAfterEdits(so, { ...cq, end: true });
+  ok(!sn.places && !sn.edits.length, 'cut: a second cut there changes nothing');
+  const si = '[Event "x"]\n\n1. e4 e5 (1... c5 2. Nf3 (2. c3 d5) 2... d6 3. d4) 2. Nf3 *\n';
+  ok(PW.applyEdits(si, PW.cutAfterEdits(si, { fenKey: key(['e4', 'c5']), san: 'Nf3' }).edits).includes('(1... c5 2. Nf3 (2. c3 d5)) 2. Nf3 *'),
+     'cut: the same inside a variation');
 }
 
 // Won lines: a kind of its own, with a badge, and never settled by settledIn — a

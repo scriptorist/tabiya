@@ -6756,9 +6756,13 @@ function drawTrim(){
       : mineAt ? (view === steps.length ? 'This is where the line ends now.'
                  : `End the line on ${numberedSan(at.fenBefore, at.san)}: ${steps.length - view === 1 ? 'the move after it is removed' : `the ${steps.length - view} moves after it are removed`}.`)
       : 'Pick one of your moves to end the line on — a line ends on your own move.';
-    const cut = endHereButton(ctx.won ? view - 1 >= ctx.focus || endsFinished(at) : endsFinished(at));
+    // From the move where the line is already winning on, it is finished at any length.
+    const finished = view - 1 >= ctx.focus || endsFinished(at);
+    const cut = endHereButton(finished);
     cut.disabled = !mineAt || view === steps.length;
-    cut.addEventListener('click', () => void trimCut(at));
+    cut.addEventListener('click', async () => {
+      if((finished || await askShortEnd(shortLineMove())) && trimCtx === ctx) void trimCut(at);
+    });
     const keep = actPill('ghost', 'check', 'Keep this line');
     keep.title = 'The card goes and does not come back; your files stay as they are';
     keep.addEventListener('click', () => trimAskShort(() => trimKeepWon()));
@@ -6768,7 +6772,7 @@ function drawTrim(){
       : mineAt ? (view === steps.length ? 'This is where the line ends now.'
                  : `End the line on ${numberedSan(at.fenBefore, at.san)}: ${steps.length - view === 1 ? 'the move after it is removed' : `the ${steps.length - view} moves after it are removed`}.`)
       : 'Pick one of your moves to end the line on — a line ends on your own move.';
-    const cut = endHereButton(ctx.won ? view - 1 >= ctx.focus || endsFinished(at) : endsFinished(at));
+    const cut = endHereButton(endsFinished(at));
     cut.disabled = !mineAt || view === steps.length;
     cut.addEventListener('click', async () => {
       if((endsFinished(at) || await askShortEnd(shortLineMove())) && trimCtx === ctx) void trimCut(at);
@@ -8345,8 +8349,7 @@ function renderAnalyzeActions(){
     now.title = 'Stockfish searches them now, one move after another.';
     now.addEventListener('click', () => startAnalyzeAuto(ctx, until));
     box.appendChild(now);
-    const no = el('button', 'tiny-link', 'Cancel');
-    no.type = 'button';
+    const no = actPill('ghost', 'close', 'Cancel');
     no.addEventListener('click', () => { ctx.queueAsk = null; renderAnalyzeActions(); });
     box.appendChild(no);
     return;
@@ -8382,8 +8385,7 @@ function renderAnalyzeActions(){
     if(gone > 0)
       box.appendChild(el('div', 'linemeta', `Deleting it removes ${gone === 1 ? 'the line' : `${gone} lines`} `
         + `after ${nm(ctx.mineSan)}.`));
-    const no = el('button', 'tiny-link', 'Cancel');
-    no.type = 'button';
+    const no = actPill('ghost', 'close', 'Cancel');
     no.title = 'Back to choosing your move';
     no.addEventListener('click', () => anaCancelChoice(ctx));
     box.appendChild(no);
@@ -8414,8 +8416,9 @@ function renderAnalyzeActions(){
     // written into the files as [%tab end], so no deck run bookmarks it again.
     else {
       const end = endHereButton(false);   // short by definition here
-      // A short line kept short on purpose: no second question — the card already says the line stops before the cut point. Marked at once.
-      end.addEventListener('click', () => void settleShortEnd(ctx));
+      end.addEventListener('click', async () => {
+        if(await endsShortOk(ctx, shortStop(ctx, ctx.added, ctx.chess))) void settleShortEnd(ctx);
+      });
       box.appendChild(end);
     }
     // The same line, written beside the user's move instead of over it. Not where
@@ -11783,9 +11786,9 @@ function shortStop(ctx, moves, chess){
   return { no, n };
 }
 
-// Asked before a line is saved short. A Short line card is itself that question: not asked twice.
+// Asked before a line is saved short, on every type of bookmark.
 async function endsShortOk(ctx, stop){
-  if(!stop || ctx.short) return true;
+  if(!stop) return true;
   return await askShortEnd(stop.n) && anaCtx === ctx;
 }
 const askShortEnd = n =>
