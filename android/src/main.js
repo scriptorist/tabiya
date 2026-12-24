@@ -6512,17 +6512,20 @@ function anaRule(ctx){
 // for the pawn's reason above: a ⏭ character turns into an orange emoji on Android.
 // While it runs the face is a filled square and "Stop".
 function setAutoGoLabel(btn, running){
-  btn.replaceChildren(autoGoIcon(running), document.createTextNode(running ? 'Stop' : 'Get next moves:'));
+  btn.replaceChildren(autoIcon(running ? 'stop' : 'many'), document.createTextNode(running ? 'Stop' : 'Get next moves:'));
 }
-function autoGoIcon(running){
+// One triangle for one move, two for several.
+const AUTO_ICON = { stop: 'M6 6h12v12H6Z',
+                    one:  'M6 5.5l9.5 6.5L6 18.5ZM15.8 5H18v14h-2.2Z',
+                    many: 'M3 5.5l8.5 6.5L3 18.5ZM11.5 5.5l8.5 6.5-8.5 6.5ZM20 5h2.2v14H20Z' };
+function autoIcon(kind){
   const svg = document.createElementNS(SVG, 'svg');
   svg.setAttribute('class', 'autoicon');
   svg.setAttribute('viewBox', '0 0 24 24');
   svg.setAttribute('aria-hidden', 'true');
   svg.setAttribute('focusable', 'false');
   const path = document.createElementNS(SVG, 'path');
-  path.setAttribute('d', running ? 'M6 6h12v12H6Z'
-                                 : 'M3 5.5l8.5 6.5L3 18.5ZM11.5 5.5l8.5 6.5-8.5 6.5ZM20 5h2.2v14H20Z');
+  path.setAttribute('d', AUTO_ICON[kind]);
   svg.appendChild(path);
   return svg;
 }
@@ -8346,13 +8349,6 @@ function renderAnalyzeActions(){
     box.appendChild(no);
     return;
   }
-  if(ctx.endAsk){
-    box.appendChild(el('div', 'actq', `This line ends at move ${ctx.endAsk.no}, before move ${ctx.endAsk.n}.`));
-    const ok = endHereButton(false);     // the warning: this line is short
-    ok.title = 'Saved and locked as finished: it is never bookmarked as a short line again';
-    ok.addEventListener('click', () => { for(const b of box.querySelectorAll('button')) b.disabled = true; void endAskConfirm(ctx); });
-    box.appendChild(ok);
-  }
   // One decision at a time (one choice, then "what to do with the other line?"), at the
   // user's own move on any bookmark that is not a new or short line: 1) the cards are the
   // choice; 2a) the user's own move → Keep it (locked); 2b) another move → what happens to
@@ -8391,12 +8387,12 @@ function renderAnalyzeActions(){
   }
   if(chosen){
     const n = san => numberedSan(ctx.baseFen, san);
-    const join = !ctx.endAsk && anaJoin(ctx);
+    const join = anaJoin(ctx);
     if(join){
       const j = el('div', 'actq join', joinText(join) + ' End here, and the line carries on there.');
       box.appendChild(j);
     }
-    if(!oneAtATime && !ctx.endAsk) title(ctx.short ? '' : ctx.branch ? 'New line' : `New move: ${n(chosen.san)}`);
+    if(!oneAtATime) title(ctx.short ? '' : ctx.branch ? 'New line' : `New move: ${n(chosen.san)}`);
     // One button name for every type of bookmark: whatever writes the line as it stands on the board is "End here"
     // (its look: endHereButton).
     const endHere = !ctx.keep && (ctx.short || oneAtATime);
@@ -8405,12 +8401,13 @@ function renderAnalyzeActions(){
       : actPill(`pick-${chosen.kind}`, 'check', ctx.keep ? `Keep ${n(ctx.mineSan)}` : ctx.branch ? 'Add this line'
           : `Make ${n(chosen.san)} the main line`);
     btn.addEventListener('click', settleAnalyze);
-    if(ctx.endAsk) { /* the warning's own button stands for it */ }
-    else if(!(ctx.short && ctx.added.length < 2)) box.appendChild(btn);   // its last move alone: nothing new yet
+    if(!(ctx.short && ctx.added.length < 2)){   // its last move alone: nothing new yet
+      box.appendChild(btn);
+      shortNote(box, shortStop(ctx, ctx.added, ctx.chess));
+    }
     // The other answer to a short line, "it ends here on purpose",
     // written into the files as [%tab end], so no deck run bookmarks it again.
     else {
-      // "End here": the line is short by definition here, so the warning comes first.
       const end = endHereButton(false);   // short by definition here
       // A short line kept short on purpose: no second question — the card already says the line stops before the cut point. Marked at once.
       end.addEventListener('click', () => void settleShortEnd(ctx));
@@ -8421,7 +8418,7 @@ function renderAnalyzeActions(){
     if(!ctx.keep && !ctx.branch && !oneAtATime){
       const side = actPill('ghost', 'check', `Add ${n(chosen.san)} as a side line`);
       side.title = `${chosen.san} is drilled beside ${ctx.mineSan}, which stays your main line.`;
-      side.addEventListener('click', () => { if(!warnShortLine(ctx, () => settleAnalyzeSide(ctx))) settleAnalyzeSide(ctx); });
+      side.addEventListener('click', () => { if(!saveShortLine(ctx, () => settleAnalyzeSide(ctx))) settleAnalyzeSide(ctx); });
       box.appendChild(side);
     }
   }
@@ -8431,7 +8428,7 @@ function renderAnalyzeActions(){
   if(!ctx.keep && !ctx.auto && !ctx.chess.isGameOver() && E.hasEngine()
      && ctx.chess.turn() !== ctx.color && ctx.added.length){
     const rep = actPill('pick-reply', 'next', 'Next move');   // not "Get White move"
-    rep.firstChild.replaceWith(autoGoIcon(false));
+    rep.firstChild.replaceWith(autoIcon('one'));
     rep.disabled = !!ctx.replying;
     rep.addEventListener('click', () => void fetchAnalyzeReply(ctx));
     box.appendChild(rep);
@@ -8596,6 +8593,7 @@ function drawLineActions(ctx, box, line){
       else void settleAnalyze();
     });
     box.appendChild(end);
+    shortNote(box, shortStop(ctx, upto, new Chess(fenAfter(upto.at(-1)))));
     const oneAtATime = !ctx.branch && !!ctx.mineSan;
     if(!ctx.keep && !ctx.branch && !oneAtATime && ctx.chosen){
       const san = numberedSan(ctx.baseFen, ctx.chosen.san);
@@ -8605,7 +8603,7 @@ function drawLineActions(ctx, box, line){
         lock();
         anaCutAt(ctx, line.v);
         ctx.prep = { fen: ctx.chess.fen(), items: [], all: [], join: false, done: true };   // no new walk while it writes
-        if(!warnShortLine(ctx, () => settleAnalyzeSide(ctx))) settleAnalyzeSide(ctx);
+        if(!saveShortLine(ctx, () => settleAnalyzeSide(ctx))) settleAnalyzeSide(ctx);
       });
       box.appendChild(side);
     }
@@ -8651,7 +8649,6 @@ function anaCutAt(ctx, v){
   ctx.view = ctx.added.length;
   ctx.auto = null;
   ctx.replying = false;
-  ctx.endAsk = null;
   ctx.queueAsk = null;
   anaToken++;
   if(!ctx.added.length){ ctx.chosen = null; ctx.keep = false; ctx.otherFate = null; }
@@ -9220,7 +9217,6 @@ function anaSetKeep(ctx, san){
 function playAnalyzeMove(uci){
   const ctx = anaCtx;
   if(!ctx) return;
-  ctx.endAsk = null;
   const fenBefore = ctx.chess.fen();
   const mine = ctx.chess.turn() === ctx.color;
   let mv = null;
@@ -9324,7 +9320,6 @@ async function onAnalyzeMove(orig, dest){
 // user's, so the board always returns to the user's turn: undoing
 // the reply alone would leave the engine to replay the very same move.
 function undoAnalyzeMove(){
-  if(anaCtx) anaCtx.endAsk = null;
   const ctx = anaCtx;
   if(!ctx || !ctx.added.length) return;
   const firstMove = ctx.added[0];
@@ -10037,7 +10032,6 @@ function anaPrepTake(ctx, k){
     }
     ctx.added.push(entry);
   }
-  ctx.endAsk = null;
   ctx.queueAsk = null;
   ctx.lines = [];
   ctx.cands = null;
@@ -11740,53 +11734,54 @@ async function settleAnalyzeConflict(ctx){
 // ⚠️ Taking the engine's move writes the WHOLE line built on screen, not a stub: a stub left
 // a hole under "Unfinished lines" to fill in a second sitting, right after the search had
 // been spent deciding.
-// Before a line is written that stops before the move in Settings. True when the question is on screen.
 // A new line (Short line, Explore's new line) that has walked into a position the repertoire
 // already goes on from — a transposition, worth showing. { moves } (full moves still to come
 // there), or null. Building on from here would be work already done. Move-based, not
 // file-based: no file names, no routes — the next moves simply show (anaAhead).
-function anaJoin(ctx){
+function anaJoin(ctx, chess = ctx?.chess){
   if(!ctx?.branch || !ctx.added.length) return null;
   try {
-    const node = treeFor(ctx.deckRec).nodes.get(posKey(ctx.chess.fen()));
+    const node = treeFor(ctx.deckRec).nodes.get(posKey(chess.fen()));
     return node?.moves.size ? { moves: Math.max(1, Math.ceil((node.depth || 1) / 2)) } : null;
   } catch { return null; }
 }
 const joinText = j => `\u21aa Your repertoire goes on from here: ${plural(j.moves, 'more move')}, shown after yours.`;
 
-function warnShortLine(ctx, save){
-  // Not short when another file carries the line on from where it stops.
-  if(anaJoin(ctx)) return false;
-  const n = shortLineMove(), last = ctx.added[ctx.added.length - 1];
-  if(!n || ctx.keep || ctx.shortOk || ctx.queueUntil || !last) return false;
+// Would the line `moves`, standing at `chess`, stop before the move in Settings? { no, n } or null.
+function shortStop(ctx, moves, chess){
+  const n = shortLineMove(), last = moves.at(-1);
+  if(!n || ctx.keep || !last) return null;
   const no = parseInt(last.fenBefore.split(' ')[5], 10) || 0;
-  if(no >= n || ctx.chess.isGameOver()) return false;
-  // Already winning where it stops: the user's own last measured move says so, not a warning.
-  const measured = [...ctx.added].reverse().slice(0, 2).find(a => a.evalText);
-  if(measured && wonAt(measured.evalText, ctx.color, lineChoices().wonLine)) return false;
-  // On a Short line card the card itself is the warning: saved and marked as finished at once.
-  if(ctx.short){ ctx.endAsk = { no, n, save }; void endAskConfirm(ctx); return true; }
-  // No "Save it as it is", no "Keep building": the warning sits over the screen's
-  // own controls with ONE answer, "✓ End the line here" = save + the line locked as finished
-  // ([%tab end] on its last move). Building on is what the rest of the screen already offers.
-  ctx.endAsk = { no, n, save };
-  renderAnalyzeActions();
-  return true;
+  if(no >= n || chess.isGameOver()) return null;
+  // Not short when another file carries the line on from where it stops.
+  if(anaJoin(ctx, chess)) return null;
+  // Already winning where it stops: the user's own last measured move says so.
+  const measured = moves.slice(-2).reverse().find(a => a.evalText);
+  if(measured && wonAt(measured.evalText, ctx.color, lineChoices().wonLine)) return null;
+  return { no, n };
 }
 
-// The answer to the warning: write, then [%tab end] on the line's last move, one Undo.
-async function endAskConfirm(ctx){
-  const ask = ctx.endAsk;
-  if(!ask) return;
-  ctx.endAsk = null;
-  const deckId = ctx.deckRec.id;
-  if(!ask.save) return settleShortEnd(ctx);        // the Short-line screen's own end: marker only
-  const last = ctx.added[ctx.added.length - 1];
-  ctx.shortOk = true;
-  await ask.save();
-  const op = PF.lastOp;
-  try { await endShortLine(deckId, posKey(last.fenBefore), last.san); foldLastOp(op); }
-  catch(e){ setMsg($('comparemsg'), '\u26a0\ufe0f ' + (e.message || e)); }
+// Said under the button that saves the line, before it is pressed: there is no second question.
+function shortNote(box, stop){
+  if(stop) box.appendChild(el('div', 'linemeta', `Move ${stop.no}: shorter than your ${stop.n}-move minimum.`));
+}
+
+// A line saved short is short on purpose: write it, then [%tab end] on its last move, one Undo.
+// False when the line is not short, and the caller saves it as usual.
+function saveShortLine(ctx, save){
+  if(ctx.shortOk || ctx.queueUntil || !shortStop(ctx, ctx.added, ctx.chess)) return false;
+  void (async () => {
+    const deckId = ctx.deckRec.id, last = ctx.added.at(-1);
+    ctx.shortOk = true;                 // `save` comes back through here
+    try {
+      await save();
+      const op = PF.lastOp;
+      await endShortLine(deckId, posKey(last.fenBefore), last.san);
+      foldLastOp(op);
+    } catch(e){ setMsg($('comparemsg'), '\u26a0\ufe0f ' + (e.message || e)); }
+    finally { ctx.shortOk = false; }    // Undo brings this screen back: the next save is marked too
+  })();
+  return true;
 }
 
 // Where the main move's line ends first in the files, when that is before move N of Settings:
@@ -11849,7 +11844,7 @@ async function keepThenExtend({ deckRec, fenKey, san, write, said = '' }){
 async function settleAnalyze(){
   const ctx = anaCtx;
   if(!ctx?.chosen) return;
-  if(warnShortLine(ctx, settleAnalyze)) return;
+  if(saveShortLine(ctx, settleAnalyze)) return;
   // Keeping the user's move keeps the line after it: on to its end when it stops early.
   if(ctx.keep && !ctx.shortOk && !ctx.conflict && ctx.mineSan){
     ctx.shortOk = true;
@@ -12178,7 +12173,7 @@ function offerCompareUndo(msgText, restoreBm = null){
           undoCtx.added = [];
           undoCtx.chess = new Chess(undoCtx.baseFen);
           Object.assign(undoCtx, { chosen: null, keep: false, otherFate: null, shortOk: false,
-                                   view: 0, lines: [], cands: null, endAsk: null });
+                                   view: 0, lines: [], cands: null });
         }
         anaCtx = undoCtx;
         drawAnalyze();
