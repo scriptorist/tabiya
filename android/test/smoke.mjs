@@ -759,8 +759,8 @@ console.log('\nbookmarks.js');
   const manMd = BM.toMarkdown([man], '2026-09-07T09:30:00.000Z');
   ok(manMd.includes('### Nc3') && !manMd.includes('→'),
      'the markdown shows one move and draws no arrow to a move that is not there');
-  ok(manMd.includes('no engine has been asked yet'),
-     'and says why there is no evaluation, rather than printing a dash');
+  ok(manMd.includes('Flagged while drilling.') && !/not analyzed|no engine/.test(manMd),
+     'and says where it comes from, without claiming the position was never analyzed');
   ok(!manMd.includes('undefined') && !manMd.includes('null'),
      'nothing leaks a missing field into the file the user reads');
 

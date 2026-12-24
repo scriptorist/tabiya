@@ -409,7 +409,7 @@ export function toMarkdown(list, when = new Date().toISOString()){
         `of ${b.capped?.target ?? '?'} before its time limit, so this number is shallower than ` +
         'the rest. Analyze the position to search it properly.'
       : isManual(b)
-      ? 'Flagged while drilling — no engine has been asked yet. Analyze the position ' +
+      ? 'Flagged while drilling. Analyze the position ' +
         'and decide whether this move should stay.'
       : isPlayed(b)
       ? 'Stockfish plays your line here — and the move you played grades the same. ' +

@@ -6309,7 +6309,7 @@ function bookmarkSummary(b, deckRec){
        : BM.isBranch(b) ? 'a move your files do not play yet — build the line on the desktop'
        : BM.isShort(b) ? (b.stub ? 'a move was replaced here and the line stops — continue it from here'
                                  : `your line stops at move ${shortStopsAt(b)}, before your cut point at move ${shortLineMove() || 15}`)
-       : manual ? 'flagged while drilling — not analyzed yet'
+       : manual ? 'flagged while drilling'
        : played ? 'your own move, scoring the same as your line'
        : b.lossPawns > 0 ? `gives up ${b.lossPawns.toFixed(2)} pawns`
                          : 'no loss — Stockfish just chooses differently');
