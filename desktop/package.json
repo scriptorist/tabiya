@@ -1,7 +1,7 @@
 {
   "name": "tabiya-desktop",
-  "version": "0.1.3",
-  "tabiyaBuild": 4,
+  "version": "0.1.4",
+  "tabiyaBuild": 5,
   "description": "Tabiya on the desktop — the same offline opening-repertoire drill, with real files and real engines.",
   "author": "scriptorist",
   "license": "GPL-3.0-or-later",
