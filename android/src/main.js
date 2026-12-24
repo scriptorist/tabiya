@@ -6770,7 +6770,9 @@ function drawTrim(){
       : 'Pick one of your moves to end the line on — a line ends on your own move.';
     const cut = endHereButton(ctx.won ? view - 1 >= ctx.focus || endsFinished(at) : endsFinished(at));
     cut.disabled = !mineAt || view === steps.length;
-    cut.addEventListener('click', () => void trimCut(at));
+    cut.addEventListener('click', async () => {
+      if((endsFinished(at) || await askShortEnd(shortLineMove())) && trimCtx === ctx) void trimCut(at);
+    });
     const keep = actPill('ghost', 'lock', 'Keep this line');
     keep.title = `Locks your ${numberedSan(steps[ctx.focus].fenBefore, steps[ctx.focus].san)}, where the line crosses move ${ctx.b.long?.n ?? settings.longLine ?? 20}`;
     keep.addEventListener('click', () => void trimKeepLong());
@@ -8380,9 +8382,11 @@ function renderAnalyzeActions(){
     if(gone > 0)
       box.appendChild(el('div', 'linemeta', `Deleting it removes ${gone === 1 ? 'the line' : `${gone} lines`} `
         + `after ${nm(ctx.mineSan)}.`));
-    // No "Take back": the natural way to move back and forth is the move list or the mouse
-    // wheel / arrow keys. Back at the root,
-    // the cards there are the choice again.
+    const no = el('button', 'tiny-link', 'Cancel');
+    no.type = 'button';
+    no.title = 'Back to choosing your move';
+    no.addEventListener('click', () => anaCancelChoice(ctx));
+    box.appendChild(no);
     return;
   }
   if(chosen){
@@ -8400,10 +8404,11 @@ function renderAnalyzeActions(){
       ? endHereButton(!!anaJoin(ctx) || endsFinished(ctx.added.at(-1), ctx.added.at(-2), ctx.color))
       : actPill(`pick-${chosen.kind}`, 'check', ctx.keep ? `Keep ${n(ctx.mineSan)}` : ctx.branch ? 'Add this line'
           : `Make ${n(chosen.san)} the main line`);
-    btn.addEventListener('click', settleAnalyze);
+    btn.addEventListener('click', async () => {
+      if(await endsShortOk(ctx, shortStop(ctx, ctx.added, ctx.chess))) void settleAnalyze();
+    });
     if(!(ctx.short && ctx.added.length < 2)){   // its last move alone: nothing new yet
       box.appendChild(btn);
-      shortNote(box, shortStop(ctx, ctx.added, ctx.chess));
     }
     // The other answer to a short line, "it ends here on purpose",
     // written into the files as [%tab end], so no deck run bookmarks it again.
@@ -8418,7 +8423,10 @@ function renderAnalyzeActions(){
     if(!ctx.keep && !ctx.branch && !oneAtATime){
       const side = actPill('ghost', 'check', `Add ${n(chosen.san)} as a side line`);
       side.title = `${chosen.san} is drilled beside ${ctx.mineSan}, which stays your main line.`;
-      side.addEventListener('click', () => { if(!saveShortLine(ctx, () => settleAnalyzeSide(ctx))) settleAnalyzeSide(ctx); });
+      side.addEventListener('click', async () => {
+        if(!await endsShortOk(ctx, shortStop(ctx, ctx.added, ctx.chess))) return;
+        if(!saveShortLine(ctx, () => settleAnalyzeSide(ctx))) settleAnalyzeSide(ctx);
+      });
       box.appendChild(side);
     }
   }
@@ -8573,6 +8581,16 @@ async function anaGetNext(ctx, n){
   startAnalyzeAuto(ctx, n);
 }
 
+// The new move is dropped and the choice is open again. One picked at an earlier move opened a
+// screen of its own there: back to the bookmark it came from.
+function anaCancelChoice(ctx){
+  if(ctx.fromEarlier) return goBack();
+  ctx.askNext = false;
+  ctx.prep = null;
+  anaCutAt(ctx, 0);
+  void advanceAnalyze();
+}
+
 // The buttons for a position of the line on show: End here writes the line up to it —
 // played moves after it go, gray moves before it become the line's own. At the end of the gray
 // moves, "Get next moves: N" goes on from there.
@@ -8585,7 +8603,10 @@ function drawLineActions(ctx, box, line){
     const upto = [...ctx.added, ...(anaPrepAhead(ctx) ? ctx.prep.items : [])].slice(0, line.v);
     const end = endHereButton(endsFinished(upto.at(-1), upto.at(-2), ctx.color));
     end.title = 'The line is written up to this move.';
-    end.addEventListener('click', () => {
+    // Asked before anything is cut: "No" leaves the line as it is.
+    const okHere = () => endsShortOk(ctx, shortStop(ctx, upto, new Chess(fenAfter(upto.at(-1)))));
+    end.addEventListener('click', async () => {
+      if(!await okHere()) return;
       lock();
       anaCutAt(ctx, line.v);
       ctx.prep = { fen: ctx.chess.fen(), items: [], all: [], join: false, done: true };   // no new walk while it writes
@@ -8593,13 +8614,13 @@ function drawLineActions(ctx, box, line){
       else void settleAnalyze();
     });
     box.appendChild(end);
-    shortNote(box, shortStop(ctx, upto, new Chess(fenAfter(upto.at(-1)))));
     const oneAtATime = !ctx.branch && !!ctx.mineSan;
     if(!ctx.keep && !ctx.branch && !oneAtATime && ctx.chosen){
       const san = numberedSan(ctx.baseFen, ctx.chosen.san);
       const side = actPill('ghost', 'check', `Add ${san} as a side line`);
       side.title = `${ctx.chosen.san} is drilled beside ${ctx.mineSan}, which stays your main line, up to this move.`;
-      side.addEventListener('click', () => {
+      side.addEventListener('click', async () => {
+        if(!await okHere()) return;
         lock();
         anaCutAt(ctx, line.v);
         ctx.prep = { fen: ctx.chess.fen(), items: [], all: [], join: false, done: true };   // no new walk while it writes
@@ -10920,6 +10941,7 @@ async function renderAnalyze(r){
   pendingPick = null;
   if(pick && pick.bmId === stored.id && pick.fenKey === card.key){
     const ctx = anaCtx;
+    ctx.fromEarlier = true;             // Cancel goes back to the screen it was picked on
     if(pick.ask) ctx.askNext = true;
     if(!pick.lines?.length) return void anaChooseAt(ctx, 0, pick.uci);
     ctx.lines = pick.lines;
@@ -11761,10 +11783,13 @@ function shortStop(ctx, moves, chess){
   return { no, n };
 }
 
-// Said under the button that saves the line, before it is pressed: there is no second question.
-function shortNote(box, stop){
-  if(stop) box.appendChild(el('div', 'linemeta', `Move ${stop.no}: shorter than your ${stop.n}-move minimum.`));
+// Asked before a line is saved short. A Short line card is itself that question: not asked twice.
+async function endsShortOk(ctx, stop){
+  if(!stop || ctx.short) return true;
+  return await askShortEnd(stop.n) && anaCtx === ctx;
 }
+const askShortEnd = n =>
+  askConfirm(`This is shorter than your minimum of ${plural(n, 'move')} per line. End anyway?`, { ok: 'Yes', cancel: 'No' });
 
 // A line saved short is short on purpose: write it, then [%tab end] on its last move, one Undo.
 // False when the line is not short, and the caller saves it as usual.

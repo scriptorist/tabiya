@@ -2824,6 +2824,18 @@ for(const [how, wantMain, wantSide] of [['keep', 'Bb5', 'Bc4'], ['promote-keep',
   const cq = { fenKey: key(['e4', 'e5', 'Nf3', 'Nc6']), san: 'Bb5' };
   const cut = PW.applyEdits(c, PW.cutAfterEdits(c, { ...cq, end: true }).edits);
   ok(cut.includes('3. Bb5 { [%tab end] } *'), 'end: a Trim cut marks the move');
+  // A last move with a side line beside it: the line still ends there.
+  const v = '[Event "x"]\n\n1. e4 e5 2. Nf3 Nc6 3. Bb5 { [%tab ok] } ( 3. Bc4 Bc5 { [%tab side] } ) { later } *\n';
+  ok(PW.lineEnds(v).ends.map(e => e.san).sort().join() === 'Bb5,Bc5', 'end: a side line beside the last move is not a continuation');
+  const vm = PW.applyEdits(v, PW.endMarkEdits(v, cq).edits);
+  ok(vm.includes('3. Bb5 { [%tab ok] } { [%tab end] } ( 3. Bc4')
+     && PW.lineEnds(vm).ends.find(e => e.san === 'Bb5').ended === true, 'end: and it can be marked, and read back');
+  const vx = PW.applyEdits(vm, PW.extendStubEdits(vm, { ...cq, contSans: ['a6', 'Ba4'] }).edits);
+  ok(/\) \{ later \} 3\.\.\.a6 4\.Ba4 \*/.test(vx) && !/%tab end/.test(vx)
+     && PW.continuationAfter(vx, cq.fenKey, 'Bb5').join() === 'a6,Ba4', 'end: continuing it writes after the side line');
+  const va = PW.applyEdits(v, PW.addLineEdits(v, { fenKey: cq.fenKey, sans: ['Bb5', 'a6'] }).edits);
+  ok(PW.continuationAfter(va, cq.fenKey, 'Bb5').join() === 'a6' && va.includes('( 3. Bc4 Bc5'), 'end: so does adding a line there');
+  ok(PW.lineEnds(c).ends.map(e => e.san).join() === 'a6', 'end: a line that goes on does not end');
   ok(PW.applyEdits(c, PW.cutAfterEdits(c, cq).edits).includes('3. Bb5 *'), 'end: a cut without `end` writes no marker');
   ok(buildDeck([{ path: 'a.pgn', text: cut }], 'w').cards.length === buildDeck([{ path: 'a.pgn', text: PW.applyEdits(c, PW.cutAfterEdits(c, cq).edits) }], 'w').cards.length,
      'end: the deck builds the same cards with the marker');

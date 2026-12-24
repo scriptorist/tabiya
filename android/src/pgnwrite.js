@@ -315,10 +315,11 @@ function walkAnnotated(text, visit, afterMove){
 // for a variation, the game result (or end of text) for the top level. Everything in
 // between is that move's continuation — what a replacement discards. Nested
 // variations are counted with it: an alternative to a move that is being thrown away
-// is an argument about a line that no longer exists.
+// is an argument about a line that no longer exists. `own` counts only the moves the branch
+// itself goes on with: none = the line ends here, whatever variations sit beside its last move.
 export function branchSpan(text, from, atDepth){
   const n = text.length;
-  let depth = 0, moves = 0;
+  let depth = 0, moves = 0, own = 0;
   let i = from;
   while(i < n){
     const c = text[i];
@@ -329,21 +330,21 @@ export function branchSpan(text, from, atDepth){
     if(c === '$'){ i++; while(i < n && text[i] >= '0' && text[i] <= '9') i++; continue; }
     if(c === '('){ depth++; i++; continue; }
     if(c === ')'){
-      if(depth === 0) return { end: i, moves };
+      if(depth === 0) return { end: i, moves, own };
       depth--; i++; continue;
     }
     if(c === '*' || ['1-0', '0-1', '1/2-1/2'].some(r => text.startsWith(r, i))){
-      if(depth === 0 && atDepth === 0) return { end: i, moves };
+      if(depth === 0 && atDepth === 0) return { end: i, moves, own };
       i += c === '*' ? 1 : 3 + (text.startsWith('1/2', i) ? 4 : 0);
       continue;
     }
     if(c >= '0' && c <= '9'){ i += /^\d+\.*/.exec(text.slice(i))[0].length; continue; }
     let j = i;
     while(j < n && !' \t\n\r(){};$'.includes(text[j])) j++;
-    if(j > i) moves++;
+    if(j > i){ moves++; if(!depth) own++; }
     i = j;
   }
-  return { end: n, moves };
+  return { end: n, moves, own };
 }
 
 // "6.Nf3 Nc6 7.Bb5" from a position and the SANs that follow it — how an extension
@@ -730,7 +731,7 @@ export function endMarkEdits(text, { fenKey, san }){
   walkAnnotated(text, (ev, run) => {
     if(posKey(ev.fen) !== fenKey || ev.san !== san) return;
     const r = run();
-    if(branchSpan(text, r.insertAt, ev.depth).moves > 0) return;
+    if(branchSpan(text, r.insertAt, ev.depth).own > 0) return;
     if(hasEnd(r.comments)){ already++; return; }
     edits.push({ start: r.insertAt, end: r.insertAt, insert: ` { ${END_MARKER} }` });
     places++;
@@ -811,7 +812,7 @@ export function lineEndsAt(text, { fenKey, san }){
   walkAnnotated(text, (ev, run) => {
     if(posKey(ev.fen) !== fenKey || ev.san !== san) return;
     const r = run();
-    if(branchSpan(text, r.insertAt, ev.depth).moves > 0) return;
+    if(branchSpan(text, r.insertAt, ev.depth).own > 0) return;
     places.push({ fen: ev.fen, line: formatLine(ev.line), inVariation: ev.depth > 0 });
   });
   return places;
@@ -823,7 +824,7 @@ export function lineEnds(text){
   const ends = [], playedFrom = new Set();
   walkMoves(text, ev => { playedFrom.add(posKey(ev.fen)); return undefined; }, (ev, fenAfter) => {
     const run = trailingRun(text, ev.end);
-    if(branchSpan(text, run.insertAt, ev.depth).moves > 0) return;
+    if(branchSpan(text, run.insertAt, ev.depth).own > 0) return;
     ends.push({ fenKey: posKey(ev.fen), fen: ev.fen, san: ev.san, fenAfter, keyAfter: posKey(fenAfter),
                 ended: hasEnd(run.comments || []),
                 sans: [...ev.line, ev.san], line: formatLine(ev.line), inVariation: ev.depth > 0 });
@@ -845,7 +846,7 @@ export function extendStubEdits(text, { fenKey, san, contSans }){
   walkAnnotated(text, (ev, run) => {
     if(posKey(ev.fen) !== fenKey || ev.san !== san) return;
     const r = run();
-    if(branchSpan(text, r.insertAt, ev.depth).moves > 0) return;   // not a stub
+    if(branchSpan(text, r.insertAt, ev.depth).own > 0) return;   // not a stub
     const c = new Chess(ev.fen);
     try { c.move(ev.san); } catch { return; }
     const cont = formatContinuation(c.fen(), contSans);
@@ -860,7 +861,8 @@ export function extendStubEdits(text, { fenKey, san, contSans }){
           else
             edits.push(deletionEdit(text, cm.start + 1 + m.start, cm.start + 1 + m.end));
         }
-    edits.push({ start: r.insertAt, end: r.insertAt, insert: ' ' + cont });
+    const at = continueAt(text, r.insertAt);
+    edits.push({ start: at, end: at, insert: ' ' + cont });
     hits++;
   });
   return { edits, hits };
@@ -929,7 +931,7 @@ export function collectTab(text){
         // failure that shows up as a missing feature rather than as invented data.
         else if(m.kind === 'stub')
           stubs.push({ ...seen, san: ev.san,
-                       extended: branchSpan(text, r.insertAt, ev.depth).moves > 0 });
+                       extended: branchSpan(text, r.insertAt, ev.depth).own > 0 });
       }
   });
   return { omits, stubs, oks, evals };
@@ -1004,6 +1006,12 @@ function movesIn(t){
     .filter(w => w && !/^\d+\.*$/.test(w) && !/^\$\d+$/.test(w)).length;
 }
 
+// Where a line's next move goes: after the variations beside its last move, and what follows them.
+function continueAt(text, from){
+  const { blocks, after } = variationBlocks(text, from);
+  return blocks.length ? trailingRun(text, after).insertAt : from;
+}
+
 function variationBlocks(text, from){
   const n = text.length;
   const blocks = [];
@@ -1071,7 +1079,7 @@ export function addLineEdits(text, { fenKey, sans }){
     return undefined;
   }, (ev, fenAfter) => {
     const run = trailingRun(text, ev.end);
-    if(branchSpan(text, run.insertAt, ev.depth).moves > 0) return;
+    if(branchSpan(text, run.insertAt, ev.depth).own > 0) return;
     const k = posKey(fenAfter);
     if(!ends.has(k)) ends.set(k, []);
     ends.get(k).push({ ev, run, fenAfter });
@@ -1120,7 +1128,8 @@ export function addLineEdits(text, { fenKey, sans }){
     if(!left.trim() && marks.length === stubs.length) edits.push(deletionEdit(text, cm.start, cm.end));
     else for(const m of stubs) edits.push(deletionEdit(text, cm.start + 1 + m.start, cm.start + 1 + m.end));
   }
-  edits.push({ start: s.run.insertAt, end: s.run.insertAt, insert: ' ' + cont });
+  const at = continueAt(text, s.run.insertAt);
+  edits.push({ start: at, end: at, insert: ' ' + cont });
   return { edits, followed, added: rest, at: 'continuation', siblings: [], fen: s.fenAfter,
            line: formatLine([...s.ev.line, s.ev.san]) };
 }
