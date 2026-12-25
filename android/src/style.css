@@ -1511,12 +1511,12 @@ progress.autoprog { width:100%; height:.45rem; margin-top:.5rem; accent-color:va
 .evalgraph[hidden] { display:none; }
 .evalgraph > svg { width:100%; height:100%; display:block; cursor:pointer; border-radius:6px;
   background:var(--line); outline:3px solid var(--line); }
-/* Dark: White's side light gray, Black's the card, so the graph does not
-   glare as a white panel. The light theme keeps black and white. */
+/* Grays in both themes, never pure black or white. Dark: White's side light gray, Black's
+   the card, so the graph does not glare as a white panel. */
 .g-bg { fill:var(--card); } .g-area { fill:#b9bbc0; } .g-mid { stroke:#5a5b62; stroke-width:1; }
-:root[data-theme="light"] .evalgraph > svg { background:#4a4a54; outline-color:#4a4a54; }
-:root[data-theme="light"] .g-bg { fill:#0c0c0e; } :root[data-theme="light"] .g-area { fill:#f2f2f5; }
-:root[data-theme="light"] .g-mid { stroke:#7a7a86; }
+:root[data-theme="light"] .evalgraph > svg { background:#c4c5cb; outline-color:#c4c5cb; }
+:root[data-theme="light"] .g-bg { fill:#55565e; } :root[data-theme="light"] .g-area { fill:#e1e2e6; }
+:root[data-theme="light"] .g-mid { stroke:#8e8f98; }
 .g-cur { stroke:var(--accent); stroke-width:2; }
 /* Dots at each ?! / ? / ?? as in Enodare (main.js › drawEvalGraph, opts.marks) */
 .g-dot { stroke-width:1.2; } .g-dot.w { fill:#ffffff; stroke:#000000; } .g-dot.b { fill:#000000; stroke:#ffffff; }
