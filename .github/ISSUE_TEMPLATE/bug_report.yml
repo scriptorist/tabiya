@@ -30,7 +30,7 @@ body:
     attributes:
       label: Tabiya version
       description: At the bottom of Settings › General.
-      placeholder: "e.g. 0.1.4, build 5"
+      placeholder: "e.g. 0.1.5, build 6"
     validations:
       required: true
   - type: textarea
