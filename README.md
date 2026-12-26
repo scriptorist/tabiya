@@ -2,6 +2,8 @@
 
 **Learn openings your way**: set up your opening folders, drop your PGNs into them, analyze and improve your lines… and keep drilling!
 
+Website: [tabiya.dev](https://tabiya.dev)
+
 ![Tabiya on the desktop: Home, with today's rings, your learning progress and your decks](images/screenshots/home.png)
 
 Analyze on the desktop, drill on the go:

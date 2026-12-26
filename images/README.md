@@ -52,7 +52,7 @@ backdrop that is not `#1b1b1f`. Do not "simplify" it to `fill="none"`.
 | Where | File | State |
 |---|---|---|
 | Android APK | `res/drawable/ic_tabiya_foreground.xml` (API 26+), `res/values/ic_launcher_background.xml`, and `res/mipmap-*/` for API 24-25 | ✅ |
-| tabiya.dev | `tabiya-favicon-256.png` beside this file | ✅ generated; no site yet |
+| tabiya.dev | `tabiya-favicon-256.png` beside this file | ✅ |
 | Play listing | `tabiya-store-512.png` beside this file | ✅ generated; Play is the last step |
 
 ⚠️ **The APK's icon is compiled in** — editing this SVG or the desktop PNG does nothing
