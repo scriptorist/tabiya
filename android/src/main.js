@@ -4676,13 +4676,15 @@ async function onUserMove(orig, dest){
     cg.set({ fen: chess.fen(), movable: { color: undefined, dests: new Map() },
              lastMove: [orig, dest], drawable: { autoShapes: [] } });
     answerShapes = [];
-    // With a side line, which one you played and what the other is.
-    $('feedback').textContent = '✓ ' + (current.side?.length
-      ? (isSideAnswer(current, uci) ? 'side line' : 'main line') + ' — ' + answerText(current)
-      : answerText(current));
-    $('feedback').className = 'feedback ok';
-    $('prompt').classList.add('answered');
+    // The ✓ is for a first try only: the right move after a miss is played on the board, and
+    // the card keeps its "✗ correct: …", because it was missed and graded so.
     if(firstTry){
+      // With a side line, which one you played and what the other is.
+      $('feedback').textContent = '✓ ' + (current.side?.length
+        ? (isSideAnswer(current, uci) ? 'side line' : 'main line') + ' — ' + answerText(current)
+        : answerText(current));
+      $('feedback').className = 'feedback ok';
+      $('prompt').classList.add('answered');
       sessionDone++; updateProgressLabel();
       grade(Rating.Good, true);
       showCandidates(uci, true);
