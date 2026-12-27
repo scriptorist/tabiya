@@ -4650,7 +4650,7 @@ function offerMarks(a, disagrees, beforeFen, bestSan, levelPlayed, validated,
 // not await this handler and does not need to — the board is already showing the pawn
 // on the last rank, and the veil sits over it until the choice is made.
 async function onUserMove(orig, dest){
-  if(solved === true || replaying) return;
+  if(solved || replaying) return;          // one answer per card, right or wrong
   clearPrevMove();
   let promo = '';
   if(isPromotion(current.fen, orig, dest)){
@@ -4670,46 +4670,39 @@ async function onUserMove(orig, dest){
   const uci = orig + dest + promo;
   const correct = answersOf(current).some(e => e.uci === uci);
   if(correct){
-    const firstTry = !solved;          // only the first attempt is graded
     solved = true;
     chess.move({ from: orig, to: dest, promotion: promo || 'q' });
     cg.set({ fen: chess.fen(), movable: { color: undefined, dests: new Map() },
              lastMove: [orig, dest], drawable: { autoShapes: [] } });
     answerShapes = [];
-    // The ✓ is for a first try only: the right move after a miss is played on the board, and
-    // the card keeps its "✗ correct: …", because it was missed and graded so.
-    if(firstTry){
-      // With a side line, which one you played and what the other is.
-      $('feedback').textContent = '✓ ' + (current.side?.length
-        ? (isSideAnswer(current, uci) ? 'side line' : 'main line') + ' — ' + answerText(current)
-        : answerText(current));
-      $('feedback').className = 'feedback ok';
-      $('prompt').classList.add('answered');
-      sessionDone++; updateProgressLabel();
-      grade(Rating.Good, true);
-      showCandidates(uci, true);
-    }
+    // With a side line, which one you played and what the other is.
+    $('feedback').textContent = '✓ ' + (current.side?.length
+      ? (isSideAnswer(current, uci) ? 'side line' : 'main line') + ' — ' + answerText(current)
+      : answerText(current));
+    $('feedback').className = 'feedback ok';
+    $('prompt').classList.add('answered');
+    sessionDone++; updateProgressLabel();
+    grade(Rating.Good, true);
+    showCandidates(uci, true);
     $('afterrow').classList.remove('invisible');
     revealOpening();
   } else {
-    // snap back, reveal answer as an arrow; the board stays live so the move can be retried.
-    // turnColor must be reset too — chessground flipped it internally when the wrong move was played.
+    // Snap back and show the answer as an arrow. The board is there to be read now, not
+    // played on: the way on is Next.
+    solved = 'wrong';
     answerShapes = [...current.expected.map(e => arrow(e.uci, 'green')),
                     ...(current.side || []).map(e => arrow(e.uci, 'blue'))];
     cg.set({ fen: current.fen, turnColor: colorWord,
-             movable: { color: colorWord, dests: computeDests(chess) },
+             movable: { color: undefined, dests: new Map() },
              drawable: { autoShapes: answerShapes } });
     $('feedback').textContent = '✗ correct: ' + answerText(current);
     $('feedback').className = 'feedback bad';
     $('prompt').classList.add('answered');
-    if(!solved){
-      solved = 'wrong';
-      sessionDone++; updateProgressLabel();
-      grade(Rating.Again, false);
-      showCandidates(uci, false);
-      $('afterrow').classList.remove('invisible');
-      revealOpening();
-    }
+    sessionDone++; updateProgressLabel();
+    grade(Rating.Again, false);
+    showCandidates(uci, false);
+    $('afterrow').classList.remove('invisible');
+    revealOpening();
   }
 }
 
@@ -8304,6 +8297,10 @@ function drawAnalyze(){
 // ⚠️ NEITHER BUTTON EXISTS UNTIL A MOVE IS PICKED (no grayed placeholders): before a pick
 // there is only the note saying what a pick will do, and the row appears with the choice.
 function renderAnalyzeActions(){
+  drawAnalyzeActions();
+  drawCutHere(anaCtx, $('compareactions'));
+}
+function drawAnalyzeActions(){
   const ctx = anaCtx;
   const box = clear($('compareactions'));
   // A position of the line on show (a played move, a gray one, or the live end with gray
@@ -10161,7 +10158,7 @@ function drawAnalyzeLine(ctx){
   const box = clear($('compareline'));
   const lead = anaLead(ctx);
   const items = [...lead, ...ctx.added.map(m => moveInFiles(ctx.deckRec, m.fenBefore, m.san) ? m : { ...m, cls: 'madd' }),
-                 ...anaAhead(ctx)];
+                 ...cutMarked(ctx)];
   const view = ctx.view ?? ctx.added.length;
   const at = lead.length + view;
   const go = n => anaStep(n - lead.length - (ctx.view ?? ctx.added.length));
@@ -10301,8 +10298,9 @@ function startAfterView(ctx){
   }).catch(() => {});
 }
 function drawAfterLine(v){
-  const lead = anaLead(v), ahead = anaAhead(v);
-  const items = [...lead, ...ahead];
+  const lead = anaLead(v);
+  const items = [...lead, ...cutMarked(v)];
+  drawCutHere(v, clear($('compareactions')));
   const at = lead.length + v.view;
   const go = n => afterStep(n - lead.length - v.view);
   const spans = items.length ? drawMoveList(clear($('compareline')), items, at, go) : [];
@@ -10339,6 +10337,116 @@ function afterStep(delta){
   }
   cgc.set({ fen, viewOnly: true, animation: { enabled: true }, lastMove,
             movable: { color: undefined, dests: new Map() }, drawable: { autoShapes: [] } });
+}
+
+// ---- End here, on the line as the files have it ----
+// A review is about one move, but a line that is too long can be trimmed on the spot: walk
+// past the bookmark to one of the user's moves, before or after deciding it, and End here
+// removes what follows, as on a Long line. The bookmark itself is not decided by it.
+// `v` is the open screen (anaCtx) or the walk left after a decision (afterView).
+// { it, n }: the move on show and how many moves of the walk follow it; null = nothing to end.
+function cutHere(v){
+  if(!v?.deckRec || v.added.length || v.branch || !(v.view > 0)) return null;
+  const ahead = anaAhead(v), it = ahead[v.view - 1], n = ahead.length - v.view;
+  return it && n > 0 && it.fenBefore.split(' ')[1] === v.deckRec.color ? { it, n } : null;
+}
+// The moves ahead, the ones End here would remove in red (as on the Long line screen).
+function cutMarked(v){
+  const ahead = anaAhead(v);
+  return cutHere(v) ? ahead.map((m, i) => i >= v.view ? { ...m, cls: `${m.cls || ''} mdel` } : m) : ahead;
+}
+function drawCutHere(v, box){
+  const c = cutHere(v);
+  if(!c) return;
+  const { it } = c, fenKey = posKey(it.fenBefore);
+  const evalText = deckEvalIndex(v.deckRec).index.get(`${fenKey}|${it.san}`)?.eval;
+  const done = endsFinished({ fenBefore: it.fenBefore, evalText }, null, v.deckRec.color);
+  const b = endHereButton(done);
+  b.title = `Ends the line on ${numberedSan(it.fenBefore, it.san)}: the moves in red leave your files`;
+  b.addEventListener('click', async () => {
+    if((done || await askShortEnd(shortLineMove())) && cutLive(v)) void cutLineHere(v, it);
+  });
+  box.appendChild(b);
+  // The list shows one line; say so when others branch off after this move and go too.
+  const gone = linesAfter(v.deckRec, fenKey, it.san);
+  if(gone > 1) box.appendChild(el('div', 'linemeta', `This removes ${gone} lines after ${numberedSan(it.fenBefore, it.san)}.`));
+}
+const cutLive = v => route.screen === 'compare' && (v === anaCtx || (v === afterView && afterLive()));
+// The deck as it is after a write, on whichever of the two is on show.
+function cutRedraw(v, deckRec, view){
+  if(!cutLive(v)) return;
+  v.deckRec = deckRec;
+  v.ahead = v.oldLine = v.evIdx = undefined;
+  if(v === anaCtx){
+    v.card = deckRec.cards.find(c => c.key === v.card.key) || v.card;
+    v.view = view;
+    anaStep(0, true);
+  } else { v.view = view; drawAfterLine(v); }
+}
+async function cutLineHere(v, it){
+  const msg = $('comparemsg'), view = v.view, id = v.deckRec.id, bmId = cmp?.bmId;
+  for(const b of $('compareactions').querySelectorAll('button')) b.disabled = true;
+  // The decision before this one keeps its Undo, out of reach until this cut is undone:
+  // Undo walks back one write at a time.
+  const prior = PF.lastOp;
+  const held = [...msg.querySelectorAll('button.undo')].filter(b => !b.disabled);
+  for(const b of held) b.disabled = true;
+  const release = () => { PF.setLastOp(prior); for(const b of held) b.disabled = false; };
+  const bmRecord = bmId ? (await store.getBookmarks()).find(b => b.id === bmId) || null : null;
+  const note = el('div', 'cutnote');
+  let wrote = false;
+  try {
+    const plan = trimPlan(v.deckRec, PW.cutAfterEdits, { fenKey: posKey(it.fenBefore), san: it.san, end: true });
+    if(!plan.places) throw new Error('The move was not found in your files — nothing written.');
+    const before = v.deckRec;
+    PF.setLastOp(null);
+    await applyPgnEdits(before, plan.fileEdits, verifyParsesEach(before));
+    wrote = true;
+    const op = PF.lastOp;
+    if(plan.redundant.length){
+      try {
+        const trashed = await trashFiles(before, plan.redundant.map(rel =>
+          ({ rel, text: before.sources.find(s => s.path === rel)?.text ?? '',
+             expect: plan.fileEdits.find(e => e.rel === rel)?.newText })));
+        PF.setLastOp(op ? { ...op, trashed } : op);
+        await runSync();
+      } catch(e){ note.appendChild(elIcons('p', null, `⚠️ A file left with nothing of its own could not go to .trash: ${e.message || e}`)); }
+    }
+    await refreshTabState();
+    const updated = await store.getDeck(id);
+    if(deck?.id === id) refreshSessionMarks(updated);
+    note.prepend(elIcons('div', null, `✂ The line now ends on ${numberedSan(it.fenBefore, it.san)}.`));
+    const un = actPill('undo', 'undo', 'Undo');
+    const row = el('div', 'afterwrite');
+    row.appendChild(un);
+    note.appendChild(row);
+    un.addEventListener('click', async () => {
+      un.disabled = true;
+      try {
+        const trashed = PF.lastOp?.trashed || [];
+        await undoLastPgnOp();
+        if(trashed.length){ await untrash(trashed); await runSync(); }
+        // The scan drops a bookmark whose position the cut removed; it comes back with the moves.
+        if(bmRecord && !(await store.getBookmarks()).some(b => b.id === bmRecord.id)){
+          bookmarkList = await store.editBookmarks(cur => BM.upsert(cur, { ...bmRecord, restored: new Date().toISOString() }));
+          await exportBookmarks(bookmarkList);
+        }
+        const back = await store.getDeck(id);
+        if(deck?.id === id) refreshSessionMarks(back);
+        note.remove();
+        release();
+        cutRedraw(v, back, view);
+      } catch(e){ setMsg(msg, '⚠️ Undo failed: ' + (e.message || e)); }
+    });
+    if(!cutLive(v)) return;
+    msg.appendChild(note);
+    cutRedraw(v, updated, view);
+  } catch(e){
+    if(!wrote) release();                  // written: an older Undo would put stale text back
+    if(!cutLive(v)) return;
+    msg.appendChild(elIcons('p', null, '⚠️ ' + (e.message || e)));
+    cutRedraw(v, (await store.getDeck(id)) || v.deckRec, view);
+  }
 }
 
 async function renderCompare(r){

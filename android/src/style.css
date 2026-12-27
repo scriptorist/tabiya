@@ -1091,6 +1091,7 @@ button.undo { background:var(--raised); color:var(--fg); border:1px solid var(--
    pair centered. Full width read as a huge button on the desktop. */
 .afterwrite { display:flex; flex-wrap:wrap; justify-content:center; gap:.6rem; margin-top:.8rem; }
 .afterwrite button { min-width:9rem; }
+.cutnote { margin-top:1.4rem; }   /* clear of the Undo above it */
 .compareactions { margin-top:.8rem; flex-direction:column; }
 .compareactions button { width:100%; }
 
