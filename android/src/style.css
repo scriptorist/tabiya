@@ -499,7 +499,7 @@ button.tilesbtn.statblock { background:var(--card); border:1px solid var(--line)
 /* An archived deck is read-only. Its screen keeps the figures, Explore and Restore;
    Explore keeps the moves and the lines. Hidden in CSS so no later redraw can show them. */
 #deck.archived :is(#deckreset, #deckdelete),
-#tree.archived :is(#treeconflict, #treemore, #treemorelist, #treelock, #treepractice, #treeaddset, .tr-due) {
+#tree.archived :is(#treeconflict, #treemore, #treemorelist, #treelock, #treebookmark, #treepractice, #treeaddset, .tr-due) {
   display:none !important; }
 #tree.archived #treecomment:disabled { opacity:1; cursor:default; }
 
@@ -539,9 +539,12 @@ button.tilesbtn.statblock { background:var(--card); border:1px solid var(--line)
 .introbody h2 { margin:.4rem 0 .8rem; font-size:1.25rem; }
 .introbody .msg { margin:.6rem 0; }
 .folderexample { background:var(--card); border:1px solid var(--line); border-radius:10px;
-  padding:.8rem; font-size:.82rem; line-height:1.5; overflow-x:auto; margin:.6rem 0; }
-/* Two columns wide, the width of an emoji, so the tree's lines stay under their folders. */
-.folderexample .bi.ico-inline { width:2ch; }
+  padding:.8rem 1rem; font-size:.88rem; line-height:1.75; margin:.6rem 0; }
+.folderexample .t1 { padding-left:1.4rem; }
+.folderexample .t2 { padding-left:2.8rem; }
+.folderexample .t3 { padding-left:4.2rem; color:var(--muted); }
+.folderexample .bi.ico-inline { margin-right:.25rem; }
+.folderexample .t3 .ico-inline { color:var(--muted); }
 :is(.folderexample, .helptree) .ico-inline { color:var(--accent); }
 
 /* ---------- history ---------- */
@@ -621,7 +624,8 @@ button.tilesbtn.statblock { background:var(--card); border:1px solid var(--line)
 .prompt { text-align:center; color:var(--muted); margin:.8rem 0 .2rem; }
 .feedback { text-align:center; min-height:1.4rem; font-weight:600; margin:.2rem 0; }
 .feedback.ok { color:var(--ok); }
-.feedback.bad { color:var(--bad); }
+.feedback.bad, .fb-bad { color:var(--bad); }
+.fb-ok { color:var(--ok); margin-left:.6rem; white-space:nowrap; }
 /* The candidate moves after an answer. Height is reserved for three rows — the most
    the list can hold — so the board does not jump between a one-row answer and a
    three-row one, the same reason #afterrow reserves its own space. */
@@ -1381,6 +1385,7 @@ button.autogo .autoicon { width:1.1rem; height:1.1rem; fill:currentColor; flex:n
 /* A deck name cut with an ellipsis clips at its box: room for the pill's border. */
 .setcard .deckname { padding-block:3px; }
 /* Otherwise the empty part of the bar vanishes on the tinted card. */
+.setcard .legend + .deckmeta { margin-top:.45rem; }
 .setcard .bar-track { background:color-mix(in srgb, var(--track) 88%, var(--fg)); }
 #pickbody .muted { color:var(--muted); font-size:.88rem; }
 .setintro { margin:.6rem 0 .2rem; }
@@ -1889,7 +1894,7 @@ button.navnext:not(.ghost) .bi, button.navback:not(.ghost) .bi { color:inherit; 
   font-weight:600; color:var(--fg); background:rgba(255,255,255,.04); border:1px solid var(--line);
   white-space:nowrap; overflow:hidden; }
 .treetools .tool > span { overflow:hidden; text-overflow:ellipsis; }
-@media (max-width: 440px){ .treetools { gap:.4rem; } .treetools .tool:not([hidden]) { padding:0 .45rem; gap:.3rem; font-size:.84rem; } }
+@media (max-width: 440px){ .treetools { gap:.4rem; grid-auto-flow:row; grid-template-columns:repeat(auto-fit, minmax(9.5rem, 1fr)); } .treetools .tool:not([hidden]) { padding:0 .45rem; gap:.3rem; font-size:.84rem; } }
 .treetools .tool .bi { width:.95rem; height:.95rem; color:var(--accent); }
 .treetools .tool.disabled, .treetools .tool:disabled { opacity:.5; }
 .treetools .lockbtn.locked { color:var(--ok); border-color:var(--ok); }

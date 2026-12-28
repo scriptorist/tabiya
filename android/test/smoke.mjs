@@ -3100,6 +3100,17 @@ console.log('\nencoding.js + pgnfiles.js — Windows-1252, ask to convert, chang
   ok(full.complete === true, 'planSync: a full listing is');
 }
 
+// ---- move sounds ----
+{
+  const { samples } = await import('../src/sound.js');
+  for(const kind of ['move', 'capture']){
+    const s = samples(kind, 48000);
+    const peak = s.reduce((m, v) => Math.max(m, Math.abs(v)), 0);
+    ok(s.every(Number.isFinite) && peak > .55 && peak <= .601, `sound: ${kind} is audible and does not clip`);
+    ok(Math.abs(s[0]) < .01 && Math.abs(s.at(-1)) < .01, `sound: ${kind} starts and ends in silence`);
+  }
+}
+
 console.log(`\n${pass} passed, ${fail} failed\n`);
 process.exit(fail ? 1 : 0);
 

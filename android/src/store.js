@@ -178,6 +178,8 @@ export const DEFAULTS = {
   // engineDepthDesktop null: until the user picks one, the desktop uses the depth it
   // RECOMMENDS for its own measured speed (engine-setting.js › recommendDepth).
   engineOn: true, engineDepth: 14, engineDepthDesktop: null, deckSort: 'alpha',
+  // The sound of a move, on every board.
+  sounds: true,
   // The optional layer over position mode: same cards, same schedule, walked in line
   // order. Off by default — position mode is the model, and this is a way of meeting it.
   lineMode: false,

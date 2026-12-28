@@ -28,7 +28,7 @@
              one FOLDER_EXAMPLE constant in main.js, because this picture is the answer
              to "how do I lay it out?" and it has to be the SAME picture in all three
              places it is asked. -->
-        <pre class="folderexample"></pre>
+        <div class="folderexample" role="img" aria-label="Example of a repertoire folder"></div>
         <p class="msg">Every opening folder becomes a deck. Edit a PGN in your preferred PGN application or text editor, and Tabiya picks up the change the next time you open it.</p>
         <p class="msg">To use it on more than one device, use your preferred syncing provider (e.g., Syncthing, Dropbox, Google Drive, Nextcloud).</p>
         <p class="msg">Your progress, settings and bookmarks are saved as hidden files inside the folder, so they travel with your PGNs.</p>
@@ -153,7 +153,7 @@
         <!-- ONE LINE. .msg is white-space:pre-line, so a newline here is a hard
              line break on the phone, and the paragraph would wrap mid-sentence. -->
         <p class="msg">The folder has no decks yet. Add <code>White/&lt;Opening&gt;/*.pgn</code> or <code>Black/&lt;Opening&gt;/*.pgn</code> files to it and they appear the next time you open Tabiya.</p>
-        <pre class="folderexample"></pre>
+        <div class="folderexample" role="img" aria-label="Example of a repertoire folder"></div>
       </div>
       <!-- Only ever what a tap on this screen produced — a migration result, or a
            failure with nowhere else to go. Folder-sync problems are the banner at the top. -->
@@ -439,6 +439,7 @@
       <div id="treetools" class="treetools">
         <button id="treemore" class="ghost tool" type="button" hidden></button>
         <div id="treelock" class="treelock" hidden></div>
+        <button id="treebookmark" class="ghost tool" type="button" hidden></button>
       </div>
 
       <div id="treeacts" class="treeactions">
@@ -543,6 +544,9 @@
             <label><input type="radio" name="boardlink" value="fen" /> Copy FEN</label>
             <label><input type="radio" name="boardlink" value="lichess" /> Open in Lichess</label>
           </span></div>
+        <div class="acc"><span class="name">Move sounds</span>
+          <input id="movesounds" type="checkbox" />
+        </div>
       </fieldset>
 
       <fieldset class="field" data-tab="Training">

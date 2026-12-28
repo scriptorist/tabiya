@@ -230,11 +230,15 @@ async function listBookmarks({ deck }){
 // engineLines: the Stockfish section's lines shown or folded (engine-fold.js).
 // learnMode: the order new moves come in, one for every deck (Settings › Training).
 // engineOn: Stockfish following the board on the Analyze and Trim screens (engine-fold.js).
-async function drillOptions({ boardLink, engineLines, engineOn, learnMode }){
+async function drillOptions({ boardLink, sounds, engineLines, engineOn, learnMode }){
   const patch = {};
   if(boardLink !== undefined){
     if(!['fen', 'lichess'].includes(boardLink)) throw new UserError('boardLink is "fen" or "lichess".');
     patch.boardLink = boardLink;
+  }
+  if(sounds !== undefined){
+    if(typeof sounds !== 'boolean') throw new UserError('sounds is true or false.');
+    patch.sounds = sounds;
   }
   if(engineLines !== undefined){
     if(typeof engineLines !== 'boolean') throw new UserError('engineLines is true or false.');
@@ -255,6 +259,7 @@ async function drillOptions({ boardLink, engineLines, engineOn, learnMode }){
            learnMode: ['progressive', 'random', 'line'].includes(lm) ? lm
              : APP.getSetting('lineMode') === true ? 'line' : 'progressive',
            boardLink: APP.getSetting('boardLink') || 'fen',
+           sounds: APP.getSetting('sounds') !== false,
            engineLines: APP.getSetting('engineLines') !== false,
            engineOn: APP.getSetting('engineOn') !== false };
 }

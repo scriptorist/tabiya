@@ -18,6 +18,7 @@ import * as TIPS from './tips.js';
 import { attachMaterial, setBoardLink } from './material.js';
 import { ICONS, setIconLabel, iconButton, inlineIcon } from './icons.js';
 import * as LE from './liveeval.js';
+import { playMove, setSounds } from './sound.js';
 import './vendor/chessground.base.css';
 import './vendor/chessground.brown.css';
 import './vendor/chessground.cburnett.css';
@@ -213,6 +214,7 @@ function applySettings(){
   // arriving from the folder on another device takes effect without a restart.
   E.setDepth(settings[E.depthSetting()] ?? E.defaultDepth());
   setBoardLink(settings.boardLink, openLichess);
+  setSounds(settings.sounds);
   for(const fn of settingsHooks){ try { fn(settings); } catch(e){ console.warn('settings hook:', e.message || e); } }
 }
 // A shell's own settings (the desktop's board size) ride in the same synced file:
@@ -231,22 +233,17 @@ export function onSettingsApplied(fn){ settingsHooks.push(fn); try { fn(settings
 export const getSetting = k => settings?.[k];
 export const saveSetting = patch => saveSettings(patch);
 
-// The folder layout, as a picture. ONE copy, drawn into every <pre class="folderexample">
+// The folder layout, as a picture. ONE copy, drawn into every .folderexample
 // on any screen — the welcome screen and the "folder is empty" card. One shared copy,
-// because hand-written copies of an ASCII tree would drift.
+// because hand-written copies would drift. One row per folder or file, indented by its depth.
 //
 // Two openings under White on purpose: one opening per FOLDER is the rule that is easy
 // to get wrong, and a single example cannot show a rule.
-const FOLDER_EXAMPLE = `📁 Repertoire
- ├── 📁 White
- │    ├── 📁 Sicilian
- │    │    ├── Open.pgn
- │    │    └── Closed.pgn
- │    └── 📁 Italian
- │         └── Giuoco Piano.pgn
- └── 📁 Black
-      └── 📁 Caro-Kann
-           └── Advance.pgn`;
+const FOLDER_EXAMPLE = [
+  [0, '📁 Repertoire'], [1, '📁 White'],
+  [2, '📁 Sicilian'], [3, '📄 Open.pgn'], [3, '📄 Closed.pgn'],
+  [2, '📁 Italian'], [3, '📄 Giuoco Piano.pgn'],
+  [1, '📁 Black'], [2, '📁 Caro-Kann'], [3, '📄 Advance.pgn']];
 
 // The 📁 / 📄 in the folder pictures are markers, drawn as line icons.
 const TREE_ICON = { '📁': 'folder', '📄': 'file' };
@@ -260,7 +257,11 @@ function treeIcons(text){
   });
   return frag;
 }
-for(const pre of document.querySelectorAll('.folderexample')) pre.replaceChildren(treeIcons(FOLDER_EXAMPLE));
+for(const box of document.querySelectorAll('.folderexample')) box.replaceChildren(...FOLDER_EXAMPLE.map(([depth, text]) => {
+  const row = el('div', 't' + depth);
+  row.appendChild(treeIcons(text));
+  return row;
+}));
 for(const row of document.querySelectorAll('.helptree > div')){
   const t = row.firstChild;
   if(t?.nodeType === Node.TEXT_NODE) t.replaceWith(treeIcons(t.textContent));
@@ -1720,6 +1721,7 @@ async function renderHomeNow(){
   const setBox = $('setlist');
   setBox.replaceChildren(...setFrag.childNodes);
   setBox.hidden = !setBox.childElementCount;
+  fitLegends(setBox);
 
   // ONE list, whatever color a deck trains. The split into a White block and a Black
   // block is a SORT ('color'), and every other sort mixes the two freely. The color a
@@ -3141,16 +3143,15 @@ async function renderSetCards(list, decks){
     card.appendChild(head);
     if(b.total){
       card.appendChild(masteryBar(b, 'big'));
-      card.appendChild(elIcons('div', 'deckmeta',
-        `${SET_MODES[set.mode]} · from ${openings.join(', ')} · ${b.mastered} mastered · ${b.learned} learned · ${b.seenOnly} seen`
+      card.appendChild(masteryLegend(b, { short: true })).classList.add('fits');
+      card.appendChild(elIcons('div', 'deckmeta', `${SET_MODES[set.mode]} · from ${openings.join(', ')}`
         + (missing.length ? ` · ⚠️ ${plural(missing.length, 'line')} no longer in your files` : '')));
     } else {
       card.appendChild(el('div', 'deckmeta', set.lines.length
         ? 'Its lines are no longer in your files. Edit it to see them.'
         : 'No lines yet: add some from a deck\'s Explore screen, with "Add to custom training".'));
     }
-    // With icons and in the deck cards' three columns: Train under Train, Edit
-    // under Explore.
+    // The deck cards' three columns, with Edit in Explore's place.
     const acts = el('div', 'deckacts three');
     const train = iconButton('decklearn', 'play', 'Train');
     train.disabled = !b.total || (set.mode === 'due' && !b.due);
@@ -3158,10 +3159,10 @@ async function renderSetCards(list, decks){
     train.addEventListener('click', () => go({ screen: 'drill', id: MIX_ID, set: set.name }));
     const edit = iconButton('deckdetails', 'edit', 'Edit');
     edit.addEventListener('click', () => go({ screen: 'pick', set: set.name }));
-    acts.append(train, edit);
+    const more = iconButton('deckdetails', 'details', 'Details');
+    more.addEventListener('click', () => openSetStats(set.name));
+    acts.append(train, edit, more);
     card.appendChild(acts);
-    // A set's card is the door to its statistics, like a deck's (a click must do something).
-    card.addEventListener('click', e => { if(!e.target.closest('button')) openSetStats(set.name); });
     list.appendChild(card);
   }
 }
@@ -3713,6 +3714,8 @@ function fileAnswer({ sideOptional = false } = {}){
     moves: [...current.expected.map((e, i) => ({ san: e.san, eval: marks[i].eval })),
             ...(current.side || []).map((e, i) => ({ san: e.san, eval: sideMarks[i]?.eval || '' }))],
     best: lead.bestSan ? { san: lead.bestSan, eval: lead.bestEval } : null,
+    // Stockfish's second choice, known only when its first is the user's own move.
+    second: !lead.bestSan && lead.altKnown ? { san: lead.altSan, eval: lead.altEval } : null,
     engine: lead.engine, depth: lead.depth
   };
 }
@@ -4210,6 +4213,7 @@ function replayPrevMove(hold = TAP_HOLD){
     if(!replaying) return;                             // already finished, or canceled
     cancelReplay();
     if(current !== card || solved !== false) return;   // moved on, or answered meanwhile
+    moveSound(card.prev.fen, card.prev.uci);
     cg.set({ fen: card.fen, animation: { enabled: true },
              turnColor: chess.turn() === 'w' ? 'white' : 'black',
              lastMove: prevSquares(),
@@ -4305,6 +4309,18 @@ const sanOf = (fen, uci) => {
   } catch { return uci; }
 };
 
+function moveSound(fen, uci){
+  let capture = false;
+  try { capture = !!new Chess(fen).move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci[4] || undefined }).captured; }
+  catch { /* the plain sound */ }
+  playMove(capture);
+}
+
+const uciOf = (fen, san) => {
+  try { const m = new Chess(fen).move(san); return m.from + m.to + (m.promotion || ''); }
+  catch { return null; }                          // a marker naming a move that is not legal here
+};
+
 const arrow = (uci, brush) => ({ orig: uci.slice(0, 2), dest: uci.slice(2, 4), brush });
 // Every board draws its arrowheads from markers named after the brush's key, and an SVG
 // `url(#id)` takes the FIRST element with that id in the document. With the same keys on
@@ -4385,7 +4401,7 @@ const answersOf = card => [...(card?.expected || []), ...(card?.side || [])];
 const isSideAnswer = (card, uci) => (card?.side || []).some(e => e.uci === uci);
 // "Bb5 (main line) · Bc4 (side line)" — or just "Bb5" when there is no side line.
 function answerText(card){
-  // With its move number: "correct: 12.h4".
+  // With its move number: "12.h4".
   const n = san => numberedSan(card.fen, san);
   if(!card?.side?.length) return card.expected.map(e => n(e.san)).join(' / ');
   return card.expected.map(e => `${n(e.san)} (main line)`)
@@ -4454,6 +4470,12 @@ function renderFromFiles(ans, playedUci, wasCorrect, beforeFen){
     // the 🔒; the others are just gray.
     box.appendChild(candRow(lock ? 'better overruled' : 'better', cn(best.san), fmt(best.eval), "Stockfish's choice"));
   }
+  // After a right answer that is Stockfish's choice too: its second one.
+  const second = wasCorrect && !disagrees && ans?.second
+    && !answersOf(current).some(e => e.san === ans.second.san) ? ans.second : null;
+  if(second)
+    box.appendChild(candRow(lock ? 'better overruled' : 'better', cn(second.san), fmt(second.eval), "Stockfish's second choice"));
+  drawAnswerArrows(playedUci, wasCorrect, playedIsBest, playedIsBest ? null : disagrees ? best : second, !!lock);
 
   // With no live search, "nothing measured yet" is said rather than left blank —
   // the way to get the numbers is to analyze the deck first.
@@ -4463,6 +4485,18 @@ function renderFromFiles(ans, playedUci, wasCorrect, beforeFen){
   offerMarks(null, disagrees, beforeFen, disagrees ? best.san : null,
              null, cardValidation(),
              disagrees ? { san: best.san, eval: fmt(best.eval) } : null);
+}
+
+// The rows' moves as arrows, each in its row's color. After a right answer too, over the board
+// as it stands once the move is played.
+function drawAnswerArrows(playedUci, wasCorrect, playedIsBest, engineMove, locked){
+  const shapes = [];
+  const engineUci = engineMove && uciOf(current.fen, engineMove.san);
+  if(engineUci) shapes.push(arrow(engineUci, locked ? 'paleGrey' : 'blue'));
+  if(!wasCorrect) shapes.push(arrow(playedUci, playedIsBest ? 'yellow' : 'red'));
+  for(const e of answersOf(current)) shapes.push(arrow(e.uci, 'green'));
+  answerShapes = shapes;
+  cg.set({ drawable: { autoShapes: shapes } });
 }
 
 function renderCandidates(a, playedUci, wasCorrect, beforeFen, { stored = false } = {}){
@@ -4705,12 +4739,12 @@ async function onUserMove(orig, dest){
   }
   const uci = orig + dest + promo;
   const correct = answersOf(current).some(e => e.uci === uci);
+  moveSound(current.fen, uci);
   if(correct){
     solved = true;
     chess.move({ from: orig, to: dest, promotion: promo || 'q' });
     cg.set({ fen: chess.fen(), movable: { color: undefined, dests: new Map() },
              lastMove: [orig, dest], drawable: { autoShapes: [] } });
-    answerShapes = [];
     // With a side line, which one you played and what the other is.
     $('feedback').textContent = '✓ ' + (current.side?.length
       ? (isSideAnswer(current, uci) ? 'side line' : 'main line') + ' — ' + answerText(current)
@@ -4726,13 +4760,12 @@ async function onUserMove(orig, dest){
     // Snap back and show the answer as an arrow. The board is there to be read now, not
     // played on: the way on is Next.
     solved = 'wrong';
-    answerShapes = [...current.expected.map(e => arrow(e.uci, 'green')),
-                    ...(current.side || []).map(e => arrow(e.uci, 'blue'))];
     cg.set({ fen: current.fen, turnColor: colorWord,
-             movable: { color: undefined, dests: new Map() },
-             drawable: { autoShapes: answerShapes } });
-    $('feedback').textContent = '✗ correct: ' + answerText(current);
-    $('feedback').className = 'feedback bad';
+             movable: { color: undefined, dests: new Map() } });      // arrows: renderFromFiles
+    // What you played in red, the answer in green: one color for both read as "this is wrong".
+    $('feedback').replaceChildren(el('span', 'fb-bad', '✗ ' + cn(sanOf(current.fen, uci))), ' ',
+                                  el('span', 'fb-ok', '✓ ' + answerText(current)));
+    $('feedback').className = 'feedback';
     $('prompt').classList.add('answered');
     sessionDone++; updateProgressLabel();
     grade(Rating.Again, false);
@@ -6193,9 +6226,10 @@ async function shortLineSync(list, decks){
   // replaced move ([%tab stub]) or a target the user set (Extend the line).
   const stillEnds = (d, b) => {
     if(!endsOf.has(d.id)) endsOf.set(d.id, new Map((d.sources || [])
-      .flatMap(s => PW.lineEnds(s.text).ends.filter(e => !e.ended).map(e => [`${e.fenKey}|${e.san}`, e]))));
+      .flatMap(s => PW.lineEnds(s.text).ends).sort((a, b) => !!b.ended - !!a.ended).map(e => [`${e.fenKey}|${e.san}`, e])));
     const e = endsOf.get(d.id).get(`${b.fenKey}|${b.repertoire[0].san}`);
-    return !!e && (b.stub || b.extend || !endWins(d, e));
+    // One the user bookmarked in Explore stays until the line goes on.
+    return !!e && (b.byHand || !e.ended && (b.stub || b.extend || !endWins(d, e)));
   };
   const drop = [];
   for(const b of list || []){
@@ -7224,6 +7258,7 @@ async function openTree(id){
   await go({ screen: 'tree', id, path: TR.runFrom(T.nodes, T.root).steps });
 }
 
+let treeHeard = null;          // the page Explore last drew: { id, depth }
 async function renderTree(r){
   const deckRec = await store.getDeck(r.id);
   if(!deckRec){ await go({ screen: 'home' }, true); return; }
@@ -7260,6 +7295,9 @@ async function renderTree(r){
   const prevKey = path.length > 1 ? path.at(-2).key : (path.length ? T.root : null);
   const arrived = prevKey ? T.nodes.get(prevKey)?.moves.get(path.at(-1).san) : null;
   const turnColor = node.turn === 'w' ? 'white' : 'black';
+  // A step forward sounds; going back, opening the screen and redrawing it do not.
+  if(arrived && treeHeard?.id === deckRec.id && path.length > treeHeard.depth) playMove(/x/.test(path.at(-1).san));
+  treeHeard = { id: deckRec.id, depth: path.length };
   cgt.set({
     fen: node.fen, orientation, turnColor,
     lastMove: arrived ? [arrived.uci.slice(0, 2), arrived.uci.slice(2, 4)] : undefined,
@@ -7755,6 +7793,61 @@ function renderTreeRows(deckRec, T, node, conflicted){
     box.appendChild(b);
   }
   renderTreeLock(deckRec, node);
+  void renderTreeBookmark(deckRec, node);
+}
+
+// ---- Bookmark / Delete bookmark, on the map ----
+// The drill's bookmark, for a line you want to change. It is about a move of YOURS: the one played
+// from this page or, on a page where the other side moves, the one that led here. Where the files
+// stop, it is the line itself ("Continue the line"). null = nothing here to bookmark.
+function treeBookmarkTarget(deckRec, node){
+  if(!node.moves.size && treePath.length){
+    const from = treeT.nodes.get(treePath.length > 1 ? treePath.at(-2).key : treeT.root);
+    const san = treePath.at(-1).san;
+    const mine = from?.turn === deckRec.color && deckRec.cards.find(c => c.key === from.key && c.expected.length);
+    if(mine) return { card: mine, san };
+    return from ? { end: true, card: { key: from.key, fen: from.fen }, san } : null;
+  }
+  const at = node.turn === deckRec.color ? node.key
+    : treePath.length > 1 ? treePath.at(-2).key : treePath.length ? treeT.root : null;
+  const card = at && deckRec.cards.find(c => c.key === at && c.expected.length);
+  return card ? { card, san: node.turn === deckRec.color ? null : treePath.at(-1).san } : null;
+}
+
+async function renderTreeBookmark(deckRec, node){
+  const btn = $('treebookmark');
+  const target = isArchived(deckRec.id) ? null : treeBookmarkTarget(deckRec, node);
+  btn.hidden = true;
+  if(!target) return;
+  const { card, san, end } = target;
+  const list = await store.getBookmarks();
+  if(treeNode !== node) return;
+  const have = BM.findAt(list, deckRec.id, card.key);
+  setIconLabel(btn, have ? 'bookmarkOff' : 'bookmark',
+    (have ? 'Delete bookmark' : 'Bookmark') + (san ? ' ' + numberedSan(card.fen, san) : ''));
+  btn.title = have ? 'Take this position off the bookmarks'
+    : end ? 'The line stops here: write it down to continue it later'
+    : 'Write this position down to look at on the computer';
+  btn.hidden = false;
+  btn.disabled = false;
+  btn.onclick = async () => {
+    btn.disabled = true;
+    try {
+      if(have) bookmarkList = await store.editBookmarks(cur => BM.remove(cur, have.id));
+      else {
+        const when = new Date().toISOString();
+        const bm = end ? { ...shortBookmark(deckRec, { fenKey: card.key, fen: card.fen, san }, when), byHand: true }
+          : BM.makeBookmark({ deck: deckRec, card: { key: card.key, fen: card.fen }, kind: 'manual', when,
+              repertoire: card.expected.map(e => ({ san: e.san,
+                eval: treeEvals.get(`${card.key}|${e.san}`)?.eval || '\u2014' })),
+              suggested: null, places: placesFor(deckRec, card.key, card.expected.map(e => e.san)) });
+        bookmarkList = await store.editBookmarks(cur => BM.upsert(cur, bm));
+      }
+      await exportBookmarks(bookmarkList);
+      showBookmarkCount(shownBookmarks(bookmarkList).length);
+    } catch(e){ setTreeNote(String(e.message || e), true, 'warn'); }
+    if(treeNode === node) await renderTreeBookmark(deckRec, node);
+  };
 }
 
 // ---- 🔒 Lock / Unlock, on the map ----
@@ -9319,9 +9412,10 @@ function playAnalyzeMove(uci){
   else void advanceAnalyze();
 }
 
-async function onAnalyzeMove(orig, dest){
+async function onAnalyzeMove(orig, dest, captured){
   const ctx = anaCtx;
   if(!ctx) return;
+  playMove(!!captured);
   // A move dragged on a walked position = a card picked there (another move → the line
   // from there; the line's own move → one step on). Then, with nothing prepared after it, the
   // queue-or-live question (anaAskNext).
@@ -13793,6 +13887,8 @@ async function renderSettings(){
   $('versionname').textContent = 'Tabiya ' + APP_VERSION;
   $('versionbuild').textContent = `· build ${APP_BUILD}`;
   for(const r of document.querySelectorAll('input[name=theme]')) r.checked = r.value === settings.theme;
+  $('movesounds').checked = settings.sounds !== false;
+  segFor($('movesounds'));
   for(const r of document.querySelectorAll('input[name=boardlink]')) r.checked = r.value === (settings.boardLink || 'fen');
   $('dailytarget').value = String(settings.dailyTarget ?? 0);
   $('pgnencoding').value = encodingMode();
@@ -13917,6 +14013,10 @@ $('settingsback').addEventListener('click', goBack);
 for(const r of document.querySelectorAll('input[name=theme]')){
   r.addEventListener('change', () => saveSettings({ theme: r.value }));
 }
+$('movesounds').addEventListener('change', async e => {
+  await saveSettings({ sounds: e.target.checked });
+  playMove();
+});
 for(const r of document.querySelectorAll('input[name=boardlink]')){
   r.addEventListener('change', () => saveSettings({ boardLink: r.value }));
 }

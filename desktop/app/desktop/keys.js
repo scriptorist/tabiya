@@ -115,6 +115,7 @@ export const SCOPES = {
     { key: 'D', label: 'Your files disagree — compare', sel: '#treeconflict' },
     { key: 'M', label: '+ More moves',            sel: '#treemore' },
     { key: 'L', label: 'Lock / unlock your move', sel: '#treelock button', all: true, alts: ['K'] },
+    { key: 'B', label: 'Bookmark / delete bookmark', sel: '#treebookmark' },
     { key: 'P', label: 'Practice this variant',   sel: '#treepractice' },
     { key: 'A', label: 'Add to custom training',  sel: '#treeaddset' }
   ], list: { label: 'moves', sel: '#treerows > .treerow' } },

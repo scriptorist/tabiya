@@ -538,7 +538,7 @@ const TOOLS = [
     description: 'Read or change the drill options, shared by every device through ' +
       '.tabiya/settings.json. With no argument it only reads them. boardLink: "fen" = the button ' +
       'under every board copies the FEN, "lichess" = it opens the position in Lichess\'s analysis ' +
-      'board in the browser. engineLines: true = the Stockfish section beside the Analyze and Trim ' +
+      'board in the browser. sounds: false = no move sounds. engineLines: true = the Stockfish section beside the Analyze and Trim ' +
       'boards shows the lines Stockfish is searching, false = only its depth, speed and time ' +
       '(the lines folded away; a click on the section\'s heading does the same). engineOn: false = ' +
       'Stockfish is off on the Analyze and Trim screens: nothing follows the board, the eval and the ' +
@@ -550,6 +550,7 @@ const TOOLS = [
       type: 'object',
       properties: {
         boardLink: { type: 'string', enum: ['fen', 'lichess'] },
+        sounds: { type: 'boolean' },
         engineLines: { type: 'boolean' },
         engineOn: { type: 'boolean' },
         learnMode: { type: 'string', enum: ['progressive', 'random', 'line'] }
