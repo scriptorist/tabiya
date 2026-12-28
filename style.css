@@ -73,8 +73,14 @@ figcaption { margin-top:14px; font-size:16px; color:var(--muted); }
 figcaption b { color:var(--fg); }
 .tree {
   margin:0; padding:26px 30px; background:var(--card); border:1px solid var(--line); border-radius:12px;
-  box-shadow:var(--shadow); font:16px/1.65 ui-monospace, "SF Mono", Consolas, "Noto Sans Mono", monospace; overflow-x:auto;
+  box-shadow:var(--shadow); font-size:17px; line-height:1.9;
 }
+.tree svg { width:1.15em; height:1.15em; margin-right:.5em; vertical-align:-.2em; fill:none; stroke:var(--accent);
+  stroke-width:1.8; stroke-linejoin:round; }
+.tree .t1 { padding-left:1.6em; }
+.tree .t2 { padding-left:3.2em; }
+.tree .t3 { padding-left:4.8em; color:var(--muted); }
+.tree .t3 svg { stroke:var(--muted); }
 .phones { display:grid; grid-template-columns:repeat(3, 1fr); gap:28px; max-width:800px; margin:36px auto 0; }
 .phones img { width:100%; border:1px solid var(--line); border-radius:22px; box-shadow:var(--shadow); }
 
