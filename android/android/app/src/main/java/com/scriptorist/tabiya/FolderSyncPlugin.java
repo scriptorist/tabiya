@@ -180,11 +180,12 @@ public class FolderSyncPlugin extends Plugin {
         }
 
         List<JSObject> entries = new ArrayList<>();
+        List<String> hidden = new ArrayList<>();
         docIdCache.clear();
         cachedTreeUri = uriStr;
 
         try {
-            walk(treeUri, entries);
+            walk(treeUri, entries, hidden);
         } catch (Exception e) {
             call.reject("Could not read that folder: " + e.getMessage());
             return;
@@ -195,6 +196,10 @@ public class FolderSyncPlugin extends Plugin {
 
         JSObject ret = new JSObject();
         ret.put("entries", arr);
+        // The web layer picks the conflict copies of its progress files out of these.
+        JSArray dots = new JSArray();
+        for (String path : hidden) dots.put(path);
+        ret.put("hidden", dots);
         // At the cap the listing is partial: the web layer then removes no deck.
         ret.put("truncated", entries.size() >= MAX_FILES);
         call.resolve(ret);
@@ -206,11 +211,12 @@ public class FolderSyncPlugin extends Plugin {
         final List<Folder> folders = new ArrayList<>();
         final List<JSObject> files = new ArrayList<>();
         final List<String> fileIds = new ArrayList<>();
+        final List<String> hidden = new ArrayList<>();   // hidden .json files
         Folder(String docId, String path) { this.docId = docId; this.path = path; }
     }
 
     /** Lists the tree one level at a time, the folders of a level in parallel. */
-    private void walk(Uri treeUri, List<JSObject> out) throws Exception {
+    private void walk(Uri treeUri, List<JSObject> out, List<String> hidden) throws Exception {
         List<Folder> level = new ArrayList<>();
         level.add(new Folder(DocumentsContract.getTreeDocumentId(treeUri), ""));
         for (int depth = 0; depth <= MAX_DEPTH && !level.isEmpty(); depth++) {
@@ -218,6 +224,7 @@ public class FolderSyncPlugin extends Plugin {
             for (Folder f : level) tasks.add(() -> listFolder(treeUri, f));
             List<Folder> next = new ArrayList<>();
             for (Folder f : inParallel(tasks)) {
+                hidden.addAll(f.hidden);
                 for (int i = 0; i < f.files.size(); i++) {
                     if (out.size() >= MAX_FILES) return;
                     out.add(f.files.get(i));
@@ -253,6 +260,8 @@ public class FolderSyncPlugin extends Plugin {
                 long modified = c.isNull(4) ? 0 : c.getLong(4);
 
                 if (name == null) continue;
+                if (name.startsWith(".") && name.endsWith(".json"))
+                    folder.hidden.add(folder.path.isEmpty() ? name : folder.path + "/" + name);
                 // Sync conflicts and editor droppings: never repertoire files.
                 if (name.startsWith(".") || name.equals("__MACOSX")) continue;
 
@@ -299,7 +308,7 @@ public class FolderSyncPlugin extends Plugin {
             docIdCache.clear();
             cachedTreeUri = uriStr;
             try {
-                walk(treeUri, new ArrayList<>());
+                walk(treeUri, new ArrayList<>(), new ArrayList<>());
             } catch (Exception e) {
                 call.reject("Could not read that folder: " + e.getMessage());
                 return;

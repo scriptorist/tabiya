@@ -13,6 +13,7 @@ contextBridge.exposeInMainWorld('tabiyaDesktop', {
 
   pick:       ()                   => ipcRenderer.invoke('folder:pick'),
   list:       (root)               => ipcRenderer.invoke('folder:list', root),
+  listHidden: (root)               => ipcRenderer.invoke('folder:listHidden', root),
   read:       (root, paths)        => ipcRenderer.invoke('folder:read', root, paths),
   readFile:   (root, path)         => ipcRenderer.invoke('folder:readFile', root, path),
   readPgn:    (root, path)         => ipcRenderer.invoke('folder:readPgn', root, path),

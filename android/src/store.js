@@ -118,7 +118,7 @@ export async function putProgress(id, progress){
 }
 
 // ---------- review history ----------
-// Shape: { days: { 'YYYY-MM-DD': { n, ok } } } per deck. A daily tally rather than a
+// Shape: { days: { 'YYYY-MM-DD': { n, ok, … } }, erased? } per deck. A daily tally rather than a
 // per-review log: it is all the stats need, and it stays small no matter how many
 // years the deck is drilled.
 
@@ -136,6 +136,19 @@ export async function allHistories(){
   const db = await dbP;
   const [keys, vals] = await Promise.all([db.getAllKeys('history'), db.getAll('history')]);
   return keys.map((k, i) => [k, vals[i] || { days: {} }]);
+}
+
+// ---------- this device ----------
+// A random name for this copy of the app, for the per-device day counts. It stays here and
+// never goes into the folder's settings, which every device shares.
+export async function deviceId(){
+  const db = await dbP;
+  let id = await db.get('settings', 'device');
+  if(!id){
+    id = Array.from(crypto.getRandomValues(new Uint8Array(4)), b => b.toString(16).padStart(2, '0')).join('');
+    await db.put('settings', id, 'device');
+  }
+  return id;
 }
 
 // ---------- settings ----------

@@ -62,6 +62,11 @@ const CONFLICT_PATTERNS = [
   /\(SFConflict[^)]*\)/i
 ];
 
+/** A conflict copy of a deck's hidden progress file: `list` reports these beside the PGNs,
+ *  as `stateConflicts`, and the sync merges them (folderstore.js). */
+export const isStateConflict = path =>
+  /(^|\/)\.[wb]-[^/]*\.json$/.test(path) && isConflictCopy(path.split('/').pop());
+
 /** True if this path is a sync tool's conflict copy — of the file itself, or of any
  *  folder above it, which is how Dropbox conflicts a whole directory. */
 export const isConflictCopy = path => CONFLICT_PATTERNS.some(re => re.test(String(path)));
@@ -213,7 +218,8 @@ const androidBackend = {
     return { kind: 'android', uri, name };
   },
   async list(ref){
-    const { entries, truncated } = await Native.list({ uri: ref.uri });
+    const { entries, truncated, hidden } = await Native.list({ uri: ref.uri });
+    entries.stateConflicts = (hidden || []).filter(isStateConflict);
     if(truncated) entries.truncated = true;     // partial listing: planSync says so
     return entries;
   },
@@ -293,8 +299,9 @@ const fileText = async f => (await filePgn(f)).text;
 
 async function walkWeb(dir, prefix, out){
   for await (const [name, handle] of dir.entries()){
-    if(name.startsWith('.') || name === '__MACOSX') continue;
     const path = prefix ? `${prefix}/${name}` : name;
+    if(handle.kind === 'file' && isStateConflict(path)) (out.stateConflicts ||= []).push(path);
+    if(name.startsWith('.') || name === '__MACOSX') continue;
     if(handle.kind === 'directory') await walkWeb(handle, path, out);
     else if(/\.pgn$/i.test(name)){
       const file = await handle.getFile();
@@ -327,7 +334,9 @@ const webBackend = {
     await walkWeb(ref.handle, '', out);
     // Handles are not persisted in the fingerprint; keep them for this scan only.
     ref._handles = new Map(out.map(e => [e.path, e.handle]));
-    return out.map(({ handle, ...rest }) => rest);
+    const entries = out.map(({ handle, ...rest }) => rest);
+    entries.stateConflicts = out.stateConflicts;
+    return entries;
   },
   async read(ref, paths){
     const files = [];
@@ -477,6 +486,6 @@ export async function planSync(backend, ref, fingerprints, deckLookup, { onChang
   // `complete`: false when the backend stopped at its file cap, so a deck missing from
   // this listing may still be there; the sync then removes nothing.
   // `readAll`: every file listed was read just now, so `cp1252` names all there are.
-  return { plan, ignored, conflicts, scanned: entries.length, complete: !entries.truncated, cp1252,
+  return { plan, ignored, conflicts, stateConflicts: entries.stateConflicts || [], scanned: entries.length, complete: !entries.truncated, cp1252,
            readAll: !entries.truncated && read.size === entries.length };
 }

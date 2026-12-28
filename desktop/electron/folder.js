@@ -66,11 +66,30 @@ async function walk(root, dir, prefix, out){
   }
 }
 
+// The hidden .json files beside the PGNs. The app picks the sync tools' conflict copies of its
+// progress files out of them; which names those are is decided there, for every platform.
+async function hiddenJson(dir, prefix, depth, out){
+  let entries;
+  try { entries = await fs.readdir(dir, { withFileTypes: true }); } catch { return; }
+  for(const e of entries){
+    const rel = prefix ? `${prefix}/${e.name}` : e.name;
+    if(e.isDirectory() && !e.name.startsWith('.') && depth < 2)
+      await hiddenJson(path.join(dir, e.name), rel, depth + 1, out);
+    else if(e.isFile() && e.name.startsWith('.') && e.name.endsWith('.json')) out.push(rel);
+  }
+}
+
 module.exports = {
   decode, encode1252,
   async list(root){
     const out = [];
     await walk(root, root, '', out);
+    return out;
+  },
+
+  async listHidden(root){
+    const out = [];
+    await hiddenJson(root, '', 0, out);
     return out;
   },
 

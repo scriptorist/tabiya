@@ -95,7 +95,11 @@ async function render(r){
   switch(r.screen){
     case 'intro':    break;                       // static explainer, nothing to draw
     case 'deck':     await renderDeck(r.id);     break;
-    case 'drill':    await startSession(r.id, r.node, r.decks, r.set); break;
+    case 'drill':
+      await folderRead;                           // see readingFolder
+      if(route !== r) return;                     // you went somewhere else meanwhile
+      await startSession(r.id, r.node, r.decks, r.set);
+      break;
     case 'settings': await renderSettings();     break;
     case 'history':  await renderHistory(r.id);  break;
     case 'bookmarks': await renderBookmarks(r.id); break;   // r.id = scope to one deck
@@ -1598,12 +1602,15 @@ async function renderHomeNow(){
   if(syncRec){
     const backend = fsync.backendFor(syncRec.ref);
     if(backend?.canWrite && !(await backend.canWrite(syncRec.ref))){
-      setMsg(warn, '⚠️ Tabiya cannot save progress into the folder — it is ' +
+      setMsg(warn, folderGone
+        ? '⚠️ Tabiya can no longer read your folder. Tap here and choose it again.'
+        : '⚠️ Tabiya cannot save progress into the folder — it is ' +
         'read-only. Tap here and choose the folder again to fix it.');
       warn.hidden = false;
     }
   }
 
+  renderProgressTrouble(syncRec ? allDecks : []);
   renderConflicts(syncRec?.conflicts || []);
 
   // ---- overview across every deck ----
@@ -1841,6 +1848,21 @@ function renderArchived(decks){
     row.append(explore, restore);
     list.appendChild(row);
   }
+}
+
+// Decks whose progress file could not be read or saved on the last try, by name. Nothing to
+// press: the answers are safe on this device and every sync tries again.
+function renderProgressTrouble(decks){
+  const names = what => decks.filter(d => progressTrouble.get(d.id) === what)
+    .map(d => `${d.opening} (${COLOR_LABEL[d.color]})`).join(', ');
+  const read = names('read'), save = names('save');
+  const box = $('homeprogress');
+  setMsg(box, [
+    read && `⚠️ Tabiya could not read the progress saved in your folder for: ${read}.`,
+    save && `⚠️ Tabiya could not save progress to your folder for: ${save}.`,
+    (read || save) && 'Your answers are kept on this device, and Tabiya will try again.'
+  ].filter(Boolean).join('\n'));
+  box.hidden = !(read || save);
 }
 
 // Messages survive a re-render only if set after it, so callers use this.
@@ -2632,8 +2654,14 @@ $('deckreset').addEventListener('click', async () => {
   if(!await askConfirm(`Erase all scheduling progress for "${deck.opening}" (${COLOR_LABEL[deck.color]})?\n\n` +
       'Every move goes back to unseen and the deck starts over. Your review history — ' +
       'streak, accuracy, days studied — is kept.', { ok: 'Erase progress', danger: true })) return;
-  await store.putProgress(deck.id, {});
-  scheduleFolderSave(deck.id);
+  // With the time it was done, which travels in the deck's file: without it the next merge
+  // would bring every card back from the folder, or from another device.
+  await progressTurn(async () => {
+    const hist = await store.getHistory(deck.id);
+    await store.putHistory(deck.id, { ...hist, erased: new Date().toISOString() });
+    await store.putProgress(deck.id, {});
+  });
+  await flushFolderSave(deck.id);
   await renderDeck(deck.id);
   $('deckmsg').textContent = 'Progress erased — every move is unseen again.';
 });
@@ -2777,6 +2805,7 @@ let deckId, deck, progress, deckHistory, queue = [], current, cg, chess, colorWo
 // its per-deck contexts — { ctx: Map(deckId -> context), others: days }, null otherwise.
 export const MIX_ID = '*';
 let mix = null;
+let thisDevice = '';           // store.deviceId(), read at launch: each device counts its own answers
 let sessionDone = 0, sessionTotal = 0;
 let answerShapes = [];        // the arrows currently explaining the answer
 let replaying = false;        // a "last move" replay is running; the board is out of play
@@ -2860,15 +2889,17 @@ function buildQueue(){
 
 async function startSession(id, nodeKey, deckIds, setName){
   if(id === MIX_ID) return startMixSession(deckIds, setName);
-  mix = null;
-  deckId = id;
-  deck = await store.getDeck(id);
+  let next = await store.getDeck(id);
   // A folder that cannot be read (or a launch where the sync has not finished) must
   // not cost the drill what a rebuild would have given it. One deck, one pass.
-  if(deck && deck.buildV !== BUILD_V && (deck.sources || []).length)
-    deck = await rebuildStored(deck);
-  progress = await store.getProgress(id);
-  deckHistory = await store.getHistory(id);
+  if(next && next.buildV !== BUILD_V && (next.sources || []).length)
+    next = await rebuildStored(next);
+  await progressTurn(async () => {
+    await readProgressOf([id]);
+    const [cards, hist] = await Promise.all([store.getProgress(id), store.getHistory(id)]);
+    // All in one step: a merge must never find this deck's id beside another one's progress.
+    mix = null; deckId = id; deck = next; progress = cards; deckHistory = hist;
+  });
   goalElsewhere = S.mergeDays((await store.allHistories())
     .filter(([hid]) => hid !== id).map(([, h]) => h.days));
   bookmarkList = await store.getBookmarks();
@@ -2952,14 +2983,19 @@ async function startMixSession(ids, setName){
     let d = await store.getDeck(d0.id);
     if(d && d.buildV !== BUILD_V && (d.sources || []).length) d = await rebuildStored(d);
     if(!d?.cards?.length) continue;
-    ctx.set(d.id, { deck: d, progress: await store.getProgress(d.id),
-                    history: (await store.getHistory(d.id)) || { days: {} }, loaded: false });
+    ctx.set(d.id, { deck: d, progress: {}, history: { days: {} }, loaded: false });
   }
-  mix = { ctx, scope, set: set?.name || null, every: set?.mode === 'all', others: S.mergeDays((await store.allHistories())
-    .filter(([hid]) => !ctx.has(hid)).map(([, h]) => h.days)) };
+  const others = S.mergeDays((await store.allHistories())
+    .filter(([hid]) => !ctx.has(hid)).map(([, h]) => h.days));
+  await progressTurn(async () => {
+    await readProgressOf([...ctx.keys()]);
+    for(const [id, c] of ctx)
+      [c.progress, c.history] = await Promise.all([store.getProgress(id), store.getHistory(id)]);
+    deckId = null;                    // in one step with `mix`, as in startSession
+    mix = { ctx, scope, set: set?.name || null, every: set?.mode === 'all', others };
+  });
   goalElsewhere = mix.others;
   bookmarkList = await store.getBookmarks();
-  deckId = null;
   sessionScope = null;
   sessionSeen = new Set();
   if(ctx.size) useDeck(ctx.keys().next().value);
@@ -3601,7 +3637,7 @@ function updateProgressLabel(){
 
 /** Moves of THIS deck answered today, across every sitting — the day tally the history
  *  screen and the rings are already built from. ⚠️ No new field, and so no new merge rule:
- *  `deckHistory` is per deck and already syncs, day by day, with the larger `n` winning. */
+ *  `deckHistory` is per deck and already syncs, each device's own count beside the others'. */
 function todaySeenHere(){
   const day = S.dayKey(Date.now());
   return sessionDays().reduce((n, d) => n + (d[day]?.n || 0), 0);
@@ -4765,7 +4801,7 @@ async function grade(rating, ok){
   progress[current.key] = serializeCard(res);
   if(isNew) unlockNext(current.key);
   deckHistory = { ...deckHistory,
-    days: S.recordReview(deckHistory.days || {}, now, ok, { isNew, linesCompleted, direct: !mix }) };
+    days: S.recordReview(deckHistory.days || {}, now, ok, { isNew, linesCompleted, direct: !mix, device: thisDevice }) };
   renderGoalMini();                        // before the awaits: the ring is the count
                                            // that just changed, not a report from disk
   // ⚠️ And the counter beside the rings, for the same reason and in the same breath: it
@@ -13105,19 +13141,122 @@ function scheduleFolderSave(id){
   saveTimers.set(id, setTimeout(() => flushFolderSave(id), 3000));
 }
 
-async function flushFolderSave(id){
+// ⚠️ The folder's copy is READ AND MERGED before it is written, every time. Another device may
+// have saved the same deck since this one last looked, and writing this one's copy whole would
+// take its answers out of the file.
+function flushFolderSave(id){
   clearTimeout(saveTimers.get(id));
   saveTimers.delete(id);
+  return progressTurn(async () => {
+    try {
+      const rec = await store.getSync();
+      if(!rec) return;
+      const backend = fsync.backendFor(rec.ref);
+      if(!backend?.writeFile || !(await backend.canWrite(rec.ref))) return;
+      const deck = await store.getDeck(id);
+      if(!deck?.folderDir) return;
+      const own = { id, dir: deck.folderDir };
+      const texts = await FS.readStateTexts(backend, rec.ref, [own]);
+      if(await mergeDeckProgress(backend, rec.ref, own, { canWrite: true, texts })) redrawDrillCount();
+    } catch(e){ console.warn('progress not saved:', e); setProgressTrouble(id, 'save'); }
+  });
+}
+
+// ---------- one deck's progress, in its three places ----------
+// The deck's file in the folder, IndexedDB, and the copy a drill holds in memory (every answer
+// writes that copy whole). Whatever merges, loads or erases progress takes its turn here, so
+// none of them works from a copy another one is about to replace.
+let progressQueue = Promise.resolve();
+function progressTurn(fn){
+  const p = progressQueue.then(fn);
+  progressQueue = p.catch(() => {});
+  return p;
+}
+
+// Decks whose progress file could not be read or saved: deckId -> 'read' | 'save'. Home says
+// so (renderProgressTrouble) until a later try works.
+const progressTrouble = new Map();
+let troubleMoved = false;                // since the last sync asked: the poll redraws on it
+function setProgressTrouble(id, what){
+  if(progressTrouble.get(id) === what) return;
+  if(what) progressTrouble.set(id, what); else if(!progressTrouble.delete(id)) return;
+  troubleMoved = true;
+}
+
+/** The copy of a deck's progress the drill holds, or null: { cards, hist }. */
+function drillCopy(id){
+  if(id === deckId) return progress ? { cards: progress, hist: deckHistory } : null;
+  const c = mix?.ctx.get(id);
+  return c ? { cards: c.progress, hist: c.history } : null;
+}
+
+function putDrillCopy(id, merged){
+  // In place: the drill keeps its reference to the cards.
+  const { cards } = drillCopy(id);
+  for(const k of Object.keys(cards)) if(!(k in merged.cards)) delete cards[k];
+  Object.assign(cards, merged.cards);
+  if(id === deckId) deckHistory = historyOf(merged);
+  else mix.ctx.get(id).history = historyOf(merged);
+}
+
+const historyOf = ({ days, erased }) => ({ days, ...(erased ? { erased } : {}) });
+
+/** Merges a deck's three copies and puts the result in all of them. True if this device
+ *  learned something. Call it inside progressTurn. `conflicts`: every conflict copy of a
+ *  progress file the scan saw. */
+async function mergeDeckProgress(backend, ref, { id, dir }, { canWrite, texts = null, conflicts = [] }){
+  const { state: folder, legacy, failed, damaged } = await FS.readDeckState(backend, ref, id, dir, texts);
+  // Unreadable is not empty: leave the file alone.
+  if(failed){ setProgressTrouble(id, 'read'); return false; }
+  const copies = await FS.readConflictCopies(backend, ref, id, dir, conflicts);
+  const [cards, hist] = await Promise.all([store.getProgress(id), store.getHistory(id)]);
+  const local = { cards, ...historyOf({ days: hist.days || {}, erased: hist.erased }) };
+  let merged = FS.mergeProgressFile(local, folder);
+  for(const c of copies) merged = FS.mergeProgressFile(merged, c.state);
+  // ⚠️ No await from here to the two puts: an answer given in between would be lost.
+  const live = drillCopy(id);
+  if(live){
+    merged = FS.mergeProgressFile(merged, { cards: live.cards, days: live.hist?.days, erased: live.hist?.erased });
+    putDrillCopy(id, merged);
+  }
+  const changed = !FS.sameState(merged, local);
+  if(changed) await Promise.all([
+    store.putProgress(id, live ? live.cards : merged.cards),
+    store.putHistory(id, historyOf(merged))
+  ]);
+  // Written only when the folder copy is missing or behind — otherwise every launch would
+  // touch the file and give Syncthing pointless work. A copy still in an older location is
+  // always rewritten (and the old file removed), so each migration happens exactly once.
+  let saved = true;
+  if(canWrite && (!folder || legacy || !FS.sameState(merged, folder)))
+    saved = await FS.writeDeckState(backend, ref, id, dir, merged.cards, merged.days,
+                                    { cleanLegacy: legacy, erased: merged.erased, damaged });
+  // A read alone says nothing about whether the last failed save would work now.
+  if(canWrite || progressTrouble.get(id) !== 'save') setProgressTrouble(id, saved ? null : 'save');
+  if(canWrite && saved) await FS.dropConflictCopies(backend, ref, id, dir, copies, merged);
+  return changed;
+}
+
+// Answers from another device that arrive during a drill count at once.
+function redrawDrillCount(){
+  if(route.screen !== 'drill' || !deck) return;
+  renderGoalMini();
+  updateProgressLabel();
+}
+
+/** Before a drill loads: its decks' files as they are now. A launch or a resume reads the whole
+ *  folder, but a drill can start long after either. Call it inside progressTurn. */
+async function readProgressOf(ids){
   try {
     const rec = await store.getSync();
-    if(!rec) return;
-    const backend = fsync.backendFor(rec.ref);
-    if(!backend?.writeFile || !(await backend.canWrite(rec.ref))) return;
-    const [deck, prog, hist] = await Promise.all([
-      store.getDeck(id), store.getProgress(id), store.getHistory(id)
-    ]);
-    await FS.writeDeckState(backend, rec.ref, id, deck?.folderDir, prog, hist.days || {});
-  } catch { /* cache still has it; the launch merge will catch up */ }
+    const backend = rec && fsync.backendFor(rec.ref);
+    if(!backend?.readFile) return;
+    const decks = (await store.listDecks()).filter(d => ids.includes(d.id) && d.folderDir)
+      .map(d => ({ id: d.id, dir: d.folderDir }));
+    const texts = await FS.readStateTexts(backend, rec.ref, decks);
+    // Reading only: what this device has and the folder lacks goes out with the next save.
+    for(const d of decks) await mergeDeckProgress(backend, rec.ref, d, { canWrite: false, texts });
+  } catch(e){ console.warn('progress not read before the drill:', e); for(const id of ids) setProgressTrouble(id, 'read'); }
 }
 
 function flushAllSaves(){
@@ -13146,19 +13285,26 @@ let lastScanAt = 0;
 let launchSync = Promise.resolve();
 let resumeScanning = false;
 
+let syncFailures = 0;                    // folder reads failed in a row
+async function sayFailed(e){
+  syncFailures = Math.max(syncFailures, 2);           // said: the next good read takes it down
+  if(route.screen === 'home') await homeWithMessage('', '⚠️ Folder sync failed: ' + (e.message || e));
+}
+
 async function syncOnResume(){
   if(resumeScanning || Date.now() - lastScanAt < RESUME_RESCAN_MS) return;
   if(!(await store.getSync())) return;               // no folder: nothing to re-read
   resumeScanning = true;
   try {
-    const { problems } = await runSync();
+    const { problems } = await readingFolder(() => runSync());
     lastScanAt = Date.now();
+    syncFailures = 0;
     // Silent unless something is wrong — returning to the app must not print a status
     // line at you, and a sync that merely worked says nothing at all. The
     // deck screen is still redrawn, because its numbers may have moved under it.
     if(route.screen === 'home') await homeWithMessage('', problems);
     else if(route.screen === 'deck' && viewing) await renderDeck(viewing.id);
-  } catch { /* the next resume, or the next launch, tries again */ }
+  } catch(e){ await sayFailed(e); }     // the 30-second check tries again
   finally { resumeScanning = false; }
 }
 
@@ -13176,10 +13322,8 @@ async function syncOnResume(){
 // 15 decks): about 135 ms a check, no file touched.
 //
 // Only on the home and deck screens, which are where the folder's numbers are shown and
-// which redraw cleanly. ⚠️ NEVER during a drill: the drill holds the deck's progress in
-// memory and writes it whole on the next answer, so a merge underneath it would be
-// overwritten by the stale copy. The other screens catch up on the next check
-// once you are back on one of these two.
+// which redraw cleanly. The other screens catch up on the next check once you are back on
+// one of these two, and a drill merges its deck's file with every save.
 const FOLDER_POLL_MS = 30_000;          // 60 s proved too slow
 
 async function pollFolder(){
@@ -13191,11 +13335,17 @@ async function pollFolder(){
   try {
     const { problems, changed } = await runSync();
     lastScanAt = Date.now();
-    if(!changed) return;
+    const recovered = syncFailures > 1;
+    syncFailures = 0;
+    if(!changed && !recovered) return;
     // The screen may have changed during the scan; redraw only the one still showing.
     if(route.screen === 'home') await homeWithMessage('', problems);
     else if(route.screen === 'deck' && viewing) await renderDeck(viewing.id);
-  } catch { /* the next check tries again */ }
+  } catch(e){
+    lastScanAt = Date.now();
+    // One failed check is usually a file being replaced under it; two in a row are not.
+    if(++syncFailures === 2) await sayFailed(e);
+  }
   finally { resumeScanning = false; }
 }
 setInterval(pollFolder, FOLDER_POLL_MS);
@@ -13210,38 +13360,25 @@ async function forgetDeckFingerprint(id){
   await store.putSync(rec);
 }
 
-// Merge the folder's .tabiya state with the local cache, both ways: newer review
-// wins per card, fuller tally wins per day. Returns true if anything local changed.
+// Merge the folder's progress files with the local cache, both ways: newer review wins per
+// card, day counts add up per device. Returns true if anything local changed.
 // `decks` are plan entries: { id, dir }. The dir comes from the scan that just ran
 // rather than from the stored record, so a deck whose opening folder was renamed is
 // read and written in its new home on the very same launch.
-async function mergeFolderState(backend, rec, decks, canWrite){
-  let changedLocal = false;
-  const texts = await FS.readStateTexts(backend, rec.ref, decks);
-  for(const { id, dir } of decks){
-    const { state: folder, legacy, failed } = await FS.readDeckState(backend, rec.ref, id, dir, texts);
-    if(failed) continue;             // unreadable is not empty: leave the file alone
-    const [prog, hist] = await Promise.all([store.getProgress(id), store.getHistory(id)]);
-    const local = { cards: prog, days: hist.days || {} };
-    const merged = FS.mergeProgressFile(local, folder);
-
-    if(!FS.sameState(merged.cards, local.cards)){
-      await store.putProgress(id, merged.cards);
-      changedLocal = true;
+function mergeFolderState(backend, rec, decks, canWrite, conflicts){
+  return progressTurn(async () => {
+    let changed = false;
+    try {
+      const texts = await FS.readStateTexts(backend, rec.ref, decks);
+      for(const d of decks)
+        if(await mergeDeckProgress(backend, rec.ref, d, { canWrite, texts, conflicts })) changed = true;
+    } catch(e){
+      console.warn('progress files not read:', e);
+      for(const { id } of decks) setProgressTrouble(id, 'read');
     }
-    if(!FS.sameState(merged.days, local.days)){
-      await store.putHistory(id, { days: merged.days });
-      changedLocal = true;
-    }
-    // Write back only when the folder copy is missing or behind — otherwise every
-    // launch would touch the file and give Syncthing pointless work. A copy
-    // still in an older location is always rewritten (and the old file removed), so
-    // each migration happens exactly once.
-    if(canWrite && (!folder || legacy || !FS.sameState(merged, folder)))
-      await FS.writeDeckState(backend, rec.ref, id, dir, merged.cards, merged.days,
-                              { cleanLegacy: legacy });
-  }
-  return changedLocal;
+    if(changed) redrawDrillCount();
+    return changed;
+  });
 }
 
 async function mergeFolderSettings(backend, rec, canWrite){
@@ -13336,10 +13473,41 @@ async function rebuildStored(deckRec){
 // One at a time. Two at once would both start from the fingerprints of before either, and
 // read the whole folder twice; the second waits, and then finds nothing left to read.
 let syncQueue = Promise.resolve();
+
+// ---------- "Reading your folder…" ----------
+// A strip at the foot of the window, over whatever screen is open: nothing moves when it comes
+// or goes, so a tap never lands on a button that has just shifted. The bar slides while the
+// folder is being listed (nobody knows yet how much there is), then fills (`part`, 0 to 1) as
+// the changed files are read and their decks prepared.
+function showLoading(on, part = null){
+  const box = $('folderloading');
+  box.hidden = !on;
+  if(!on) return;
+  $('folderloadingtext').textContent = part !== null ? 'Loading the changes in your folder…' : 'Reading your folder…';
+  box.classList.toggle('sliding', part === null);
+  $('folderloadingbar').style.width = part === null ? '' : `${Math.round(100 * part)}%`;
+}
+
+// At launch and on coming back to the app, no drill starts until the folder has been read: it
+// would start from the progress of before another device's answers. The Train buttons are gray
+// meanwhile, and render() waits here whatever opened the drill. A read that fails lets it start.
+let folderRead = Promise.resolve();
+const LOADING_AFTER_MS = 200;            // a quick read says nothing
+function readingFolder(job){
+  document.body.classList.add('folderreading');
+  const timer = setTimeout(() => showLoading(true), LOADING_AFTER_MS);
+  const p = job();
+  const mine = folderRead = p.catch(() => {}).then(() => {
+    clearTimeout(timer);
+    showLoading(false);
+    if(folderRead === mine) document.body.classList.remove('folderreading');
+  });
+  return p;
+}
 function runSync(opts){
   const run = syncQueue.then(async () => {
     try { return await runSyncOnce(opts); }
-    finally { $('homeloading').hidden = true; }
+    finally { showLoading(false); }
   });
   syncQueue = run.catch(() => {});
   return run;
@@ -13366,15 +13534,23 @@ async function pickAndRead(backend, line){
   } finally { resumeScanning = false; }
 }
 
+// The folder could not be read at all on the last try (unmounted, moved, its access revoked).
+let folderGone = false;
+const tookTrouble = () => { const t = troubleMoved; troubleMoved = false; return t; };
+
 // `say(text)`: where the first read of a folder shows how far it is.
 async function runSyncOnce({ say } = {}){
   const rec = await store.getSync();
-  if(!rec) return 'No folder chosen yet.';
+  if(!rec) return { text: 'No folder chosen yet.', problems: '', changed: false };
 
   const backend = fsync.backendFor(rec.ref);
-  if(!backend) return 'Folder syncing is not available on this device.';
-  if(!(await backend.ok(rec.ref)))
-    return 'Tabiya can no longer read that folder. Choose it again in Settings.';
+  if(!backend) return { text: 'Folder syncing is not available on this device.', problems: '', changed: false };
+  // Home says it at the top (renderHome), and a poll that finds it gone, or back, redraws.
+  const wasGone = folderGone;
+  folderGone = !(await backend.ok(rec.ref));
+  if(folderGone)
+    return { text: 'Tabiya can no longer read that folder. Choose it again in Settings.',
+             problems: '', changed: !wasGone };
 
   const canWrite = backend.canWrite ? await backend.canWrite(rec.ref) : false;
 
@@ -13397,9 +13573,8 @@ async function runSyncOnce({ say } = {}){
   } catch { /* state files are best-effort; the PGN sync below does not depend on them */ }
   tipsReady = true;                // the folder's settings have been read (see maybeTour)
 
-  // ⚠️ "Loading the changes in your folder…", shown only when files have changed and the app
-  // is loading them. Only then: planSync
-  // calls back before the first CHANGED file is read, so an ordinary launch says nothing.
+  // "Loading the changes in your folder…": planSync calls back before the first CHANGED file
+  // is read, so the 30-second check says nothing when there is nothing new.
   // Taken down by runSync's wrapper, whatever happens.
   //
   // 3.1: the scan reads the folder and stores what it read, so it runs inside the PGN write
@@ -13407,12 +13582,13 @@ async function runSyncOnce({ say } = {}){
   // text from before it, in the store, until the next scan.
   const created = [], updated = [], failed = [];
   const fingerprints = {};
-  let plan, ignored, conflicts, scanned, complete, cp1252, readAll, missing = {}, goneIds = [];
+  let plan, ignored, conflicts, stateConflicts, scanned, complete, cp1252, readAll, missing = {}, goneIds = [];
   await withPgnLock(async () => {
-    ({ plan, ignored, conflicts, scanned, complete, cp1252, readAll } = await fsync.planSync(
+    ({ plan, ignored, conflicts, stateConflicts, scanned, complete, cp1252, readAll } = await fsync.planSync(
       backend, rec.ref, rec.fingerprints || {}, id => store.getDeck(id),
-      { onChanged: () => { $('homeloading').hidden = false; },
-        onProgress: say && ((done, total) => say(`Reading your folder… ${done} / ${total}`)) }));
+      { onChanged: () => { if(!say) showLoading(true); },
+        onProgress: (done, total) => say ? say(`Reading your folder… ${done} / ${total}`)
+                                         : showLoading(true, .6 * done / total) }));
 
     const toBuild = plan.filter(p => p.changed).length;
     let building = 0;
@@ -13446,8 +13622,8 @@ async function runSyncOnce({ say } = {}){
 
       if(say){
         say(`Preparing your openings… ${++building} / ${toBuild}`);
-        await yieldToUI();               // one deck's parse is one blocking chunk
-      }
+      } else showLoading(true, .6 + .4 * building++ / toBuild);
+      await yieldToUI();                 // one deck's parse is one blocking chunk
       let built;
       try { built = buildDeck(p.sources, p.color); }
       catch(e){ failed.push(`${p.opening}: ${e.message}`); continue; }
@@ -13508,10 +13684,7 @@ async function runSyncOnce({ say } = {}){
   }
 
   // ---- the per-deck progress files (the shared ones went first, above) ----
-  let progressMerged = false;
-  try {
-    progressMerged = await mergeFolderState(backend, rec, plan, canWrite);
-  } catch { /* state files are best-effort; the PGN sync above already succeeded */ }
+  const progressMerged = await mergeFolderState(backend, rec, plan, canWrite, stateConflicts);
 
   // Where each bookmark's position actually sits, recomputed against the PGN files as
   // they are NOW. Only worth doing when a deck was rebuilt — otherwise the answer
@@ -13587,7 +13760,7 @@ async function runSyncOnce({ say } = {}){
   return {
     text: bits.length ? 'Folder sync: ' + bits.join(' · ') + '.' : 'Folder sync: no changes.',
     problems: problemBits.length ? '⚠️ ' + problemBits.join(' · ') + '.' : '',
-    changed: sharedChanged || progressMerged
+    changed: sharedChanged || progressMerged || wasGone || tookTrouble()
              || !!(created.length || updated.length || removed.length)
   };
 }
@@ -13597,14 +13770,12 @@ async function syncOnLaunch(){
   const rec = await store.getSync();
   if(!rec) return;
   try {
-    const { problems } = await runSync();
+    const { problems } = await readingFolder(() => runSync());
     lastScanAt = Date.now();          // a resume moments later must not scan again
     // Always redraw: a sync with nothing to report can still have found the folder
     // read-only, or moved a number the screen is showing. It just does so in silence.
     if(route.screen === 'home') await homeWithMessage('', problems);
-  } catch(e){
-    await homeWithMessage('', '⚠️ Folder sync failed: ' + (e.message || e));
-  }
+  } catch(e){ await sayFailed(e); }
 }
 
 // ================================================================
@@ -13954,6 +14125,7 @@ if(import.meta.env.DEV){
 
 (async function init(){
   settings = await store.getSettings();
+  thisDevice = await store.deviceId();
   applySettings();
   await wipeManualDecks();
   if(!(await store.getSync())) route = { screen: 'intro' };

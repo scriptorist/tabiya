@@ -220,10 +220,28 @@ export function lineBreakdown(deck, progress){
 //   lines — lines COMPLETED that day, i.e. their last unseen card was seen
 // Older records lack the last two; every reader below treats them as 0.
 
+//
+// `extra.device` names the device that counts. A day then also holds `by`, one tally per
+// device, so two devices that studied the same deck on the same day can be added up
+// (folderstore.js › mergeDayTallies); the day's own figures stay the total of them all.
+// What a day held before it had `by` is kept under the name ''.
 export function recordReview(days, when, ok, extra = {}){
   const k = dayKey(when);
   const cur = days[k] || { n: 0, ok: 0, new: 0, lines: 0 };
-  return { ...days, [k]: {
+  if(!extra.device) return { ...days, [k]: addReview(cur, ok, extra) };
+  const by = cur.by ? { ...cur.by } : cur.n ? { '': cur } : {};
+  by[extra.device] = addReview(by[extra.device] || { n: 0, ok: 0 }, ok, extra);
+  return { ...days, [k]: { ...sumTallies(Object.values(by)), by } };
+}
+
+export function sumTallies(list){
+  const out = { n: 0, ok: 0, new: 0, lines: 0, d: 0 };
+  for(const t of list) for(const f of Object.keys(out)) out[f] += t[f] || 0;
+  return out;
+}
+
+function addReview(cur, ok, extra){
+  return {
     n: cur.n + 1,
     ok: cur.ok + (ok ? 1 : 0),
     new: (cur.new || 0) + (extra.isNew ? 1 : 0),
@@ -232,7 +250,7 @@ export function recordReview(days, when, ok, extra = {}){
     // stamped on every deck by a session across decks. Written as 0,
     // not left out, by a mixed review: a day without the field is in the older format.
     d: (cur.d || 0) + (extra.direct ? 1 : 0)
-  } };
+  };
 }
 
 // The newest day this deck was trained on its own, as 'YYYY-MM-DD' or ''. A day

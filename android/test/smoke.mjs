@@ -14,7 +14,7 @@ import { Chess } from 'chess.js';
 import * as S from '../src/stats.js';
 import * as FS from '../src/folderstore.js';
 import { groupByDeck, changedFiles, fingerprintOf, mergeSources, planSync,
-         isConflictCopy } from '../src/foldersync.js';
+         isConflictCopy, isStateConflict } from '../src/foldersync.js';
 
 let pass = 0, fail = 0;
 const ok = (cond, label) => cond ? (pass++, console.log('  ok  ' + label))
@@ -296,6 +296,66 @@ console.log('\nfolderstore.js — merging two devices');
 
   ok(FS.sameState({ a: 1, b: { c: 2 } }, { b: { c: 2 }, a: 1 }), 'sameState ignores key order');
   ok(!FS.sameState({ a: 1 }, { a: 2 }), 'sameState sees real differences');
+}
+
+console.log('\nfolderstore.js — answers counted per device');
+{
+  const at = new Date('2026-12-28T20:00'), K = '2026-12-28';
+  const play = (days, n, device) => { for(let i = 0; i < n; i++) days = S.recordReview(days, at, i % 2 === 0, { device, direct: true }); return days; };
+  const laptop = play({}, 20, 'aa'), phone = play({}, 7, 'bb');
+  ok(laptop[K].n === 20 && laptop[K].by.aa.n === 20, 'the day keeps its total beside the count of each device');
+  const both = FS.mergeDayTallies(laptop, phone);
+  ok(both[K].n === 27 && both[K].ok === 14 && both[K].d === 27, '20 on one device and 7 on the other are 27');
+  ok(FS.sameState(both, FS.mergeDayTallies(phone, laptop)), 'whichever side merges');
+  ok(FS.sameState(FS.mergeDayTallies(both, phone), both) && FS.sameState(FS.mergeDayTallies(both, both), both),
+     'merging again adds nothing');
+  const more = play(both, 1, 'bb');
+  ok(more[K].n === 28 && more[K].by.bb.n === 8 && both[K].by.bb.n === 7, 'the next answer adds to its own device only');
+  const old = { [K]: { n: 5, ok: 4, new: 1, lines: 0, d: 5 } };
+  const on = play(old, 2, 'aa');
+  ok(on[K].n === 7 && on[K].by[''].n === 5, 'a day begun before the per-device count keeps its answers');
+  ok(FS.mergeDayTallies(old, play(old, 1, 'bb'))[K].n === 6, 'against an older day the larger count wins');
+  ok(FS.mergeDayTallies(on, play(old, 1, 'bb'))[K].n === 8, 'its answers are not counted twice');
+  const tie = FS.mergeDayTallies({ [K]: { n: 7, ok: 4 } }, phone);
+  ok(tie[K].by?.bb.n === 7, 'a tie keeps the side that knows its devices');
+}
+
+console.log('\nfolderstore.js — erased progress, damaged files, conflict copies');
+{
+  const card = when => ({ due: when, last_review: when, stability: 1 });
+  const erased = '2026-12-28T12:00:00.000Z';
+  const m = FS.mergeProgressFile({ cards: { c: card('2026-12-28T13:00:00.000Z') }, days: {}, erased },
+    { cards: { a: card('2026-12-27T10:00:00.000Z') }, days: { '2026-12-27': { n: 1, ok: 1 } } });
+  ok(!m.cards.a && m.cards.c && m.days['2026-12-27'].n === 1 && m.erased === erased,
+     'an erased card does not come back from another copy; later answers and the history stay');
+  ok(FS.parseProgressFile(FS.serializeProgressFile('French-b', {}, {}, erased)).erased === erased, 'the time travels in the file');
+  ok(!('erased' in FS.parseProgressFile(FS.serializeProgressFile('French-b', {}, {}))), 'and only when there is one');
+
+  const D = 'Black/French', P = `${D}/.b-French.json`;
+  const C = `${D}/.b-French.sync-conflict-20261228-214200-7KXPQ2A.json`;
+  ok(FS.conflictOriginal(C) === P, 'Syncthing conflict name → the file it copies');
+  ok(FS.conflictOriginal(`${D}/.b-French (Alex's conflicted copy 2026-12-28).json`) === P, 'Dropbox too');
+  ok(isStateConflict(C) && !isStateConflict(P) && !isStateConflict(`${D}/French.sync-conflict-20261228-214200-7KXPQ2A.pgn`),
+     'only a copy of a progress file counts');
+  const disk = { [P]: FS.serializeProgressFile('French-b', { a: card(erased) }, {}),
+                 [C]: FS.serializeProgressFile('French-b', { b: card(erased) }, {}) };
+  const be = { async readFile(_r, p){ return disk[p] ?? null; }, async writeFile(_r, p, t){ disk[p] = t; },
+               async deleteFile(_r, p){ delete disk[p]; } };
+  const copies = await FS.readConflictCopies(be, {}, 'French-b', D, [C, 'White/French/.w-French.sync-conflict-20261228-214200-7KXPQ2A.json']);
+  ok(copies.length === 1 && copies[0].state.cards.b, 'a deck reads its own conflict copies only');
+  const merged = FS.mergeProgressFile(FS.parseProgressFile(disk[P]), copies[0].state);
+  await FS.dropConflictCopies(be, {}, 'French-b', D, copies, merged);
+  ok(C in disk, 'a copy stays until the deck\'s file holds what it held');
+  await FS.writeDeckState(be, {}, 'French-b', D, merged.cards, merged.days);
+  await FS.dropConflictCopies(be, {}, 'French-b', D, copies, merged);
+  ok(!(C in disk) && FS.parseProgressFile(disk[P]).cards.b, 'and goes once it does');
+
+  disk[P] = '{ torn';
+  const bad = await FS.readDeckState(be, {}, 'French-b', D);
+  ok(bad.damaged === '{ torn' && !bad.failed, 'a damaged file is noticed');
+  await FS.writeDeckState(be, {}, 'French-b', D, merged.cards, merged.days, { damaged: bad.damaged });
+  ok(Object.keys(disk).some(p => p.startsWith('.tabiya/damaged/b-French-') && disk[p] === '{ torn') && FS.parseProgressFile(disk[P]),
+     'and copied aside before it is replaced');
 }
 
 console.log('\nfolderstore.js — where a deck\'s progress lives, and the two migrations');

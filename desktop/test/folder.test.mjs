@@ -42,6 +42,14 @@ console.log('\nlist()');
   ok(e.modified > 1e12, 'and so is big enough not to be a seconds mtime in disguise');
 }
 
+console.log('\nlistHidden()');
+{
+  await writeFile(path.join(root, 'Black/French/.b-French.json'), '{}');
+  await writeFile(path.join(root, 'Black/French/.b-French.sync-conflict-20261228-214200-7KXPQ2A.json'), '{}');
+  const hidden = (await folder.listHidden(root)).sort();
+  ok(hidden.length === 2 && hidden[0] === 'Black/French/.b-French.json', 'the hidden .json files beside the PGNs, .tabiya left out');
+}
+
 console.log('\nread() and the BOM');
 {
   const [f] = await folder.read(root, ['White/Sicilian/Open/Nf3.pgn']);

@@ -86,11 +86,6 @@
            and when something is wrong it says it at the very top, not in a line at
            the foot of the screen that nobody reads. -->
 
-      <!-- Shown ONLY while a sync is reading changed files: a launch
-           with nothing new stays silent, the "quiet screens" rule. -->
-      <p id="homeloading" class="msg center thinkline" hidden><span class="enginespin"
-         role="status" aria-label="Loading"></span><span>Loading the changes in your folder…</span></p>
-
       <!-- Read-only folder = progress not being saved, the worst failure this app
            has. Tapping it opens Settings. -->
       <button id="homewarn" class="warnbanner" hidden></button>
@@ -99,6 +94,9 @@
            that would not play, decks that failed. Only problems — a sync that merely
            worked is silent. -->
       <p id="homeproblems" class="warnbanner" hidden></p>
+
+      <!-- Decks whose progress file could not be read or saved. -->
+      <p id="homeprogress" class="warnbanner" hidden></p>
 
 
       <!-- Sync conflict copies. Its tap does not navigate: Tabiya cannot resolve a
@@ -724,6 +722,12 @@
         <div class="overlayhead"><h3>Today</h3></div>
         <ul id="ringkeylist" class="ringkey"></ul>
       </div>
+    </div>
+
+    <!-- "Reading your folder…", over whatever screen is open (main.js › showLoading). -->
+    <div id="folderloading" class="folderloading" role="status" hidden>
+      <span id="folderloadingtext"></span>
+      <div class="loadtrack"><div id="folderloadingbar" class="loadbar"></div></div>
     </div>
 
     <!-- ---------- Comment overlay ---------- -->

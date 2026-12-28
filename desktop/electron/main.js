@@ -139,6 +139,7 @@ ipcMain.handle('folder:pick', async (_e) => {
 });
 
 ipcMain.handle('folder:list',       (_e, root, ...a) => folder.list(root, ...a));
+ipcMain.handle('folder:listHidden', (_e, root) => folder.listHidden(root));
 ipcMain.handle('folder:read',       (_e, root, ...a) => folder.read(root, ...a));
 ipcMain.handle('folder:readFile',   (_e, root, ...a) => folder.readFile(root, ...a));
 ipcMain.handle('folder:readPgn',    (_e, root, ...a) => folder.readPgn(root, ...a));

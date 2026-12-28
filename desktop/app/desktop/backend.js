@@ -1,3 +1,5 @@
+import { isStateConflict } from '../src/foldersync.js';
+
 // The desktop implementation of foldersync.js's backend contract.
 //
 // Every method here is the same shape as the android (SAF) and web (File System
@@ -15,7 +17,12 @@ export const desktopBackend = {
     const { path, name } = await window.tabiyaDesktop.pick();
     return { kind: 'desktop', path, name };
   },
-  list:       ref              => window.tabiyaDesktop.list(ref.path),
+  async list(ref){
+    const [entries, hidden] = await Promise.all(
+      [window.tabiyaDesktop.list(ref.path), window.tabiyaDesktop.listHidden(ref.path)]);
+    entries.stateConflicts = hidden.filter(isStateConflict);
+    return entries;
+  },
   read:       (ref, paths)     => paths.length ? window.tabiyaDesktop.read(ref.path, paths) : [],
   readFile:   (ref, path)      => window.tabiyaDesktop.readFile(ref.path, path),
   readPgn:    (ref, path)      => window.tabiyaDesktop.readPgn(ref.path, path),

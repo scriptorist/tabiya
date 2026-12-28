@@ -36,6 +36,8 @@
 //
 // Pure merge logic first (unit-testable in Node), I/O at the bottom.
 
+import { sumTallies } from './stats.js';
+
 export const PROGRESS_FORMAT = 'tabiya-progress';
 export const SETTINGS_FORMAT = 'tabiya-settings';
 export const STATE_DIR = '.tabiya';
@@ -95,21 +97,39 @@ export function mergeCards(a, b){
   return out;
 }
 
-// Two sides of a day tally cannot be summed — after a round-trip both sides hold the
-// merged copy and a sum would double-count. The larger n is the more complete record.
+// Two sides of a day tally cannot be summed as they are: after a round-trip both hold the
+// merged copy and a sum would double-count. What CAN be summed is each device's own count
+// (`by`, see stats.js › recordReview): it only ever grows, and only on that device, so the
+// larger one is the newer one. A day without `by` on either side has only its total to go
+// by, and there the larger n is the more complete record.
+function mergeDay(a, b){
+  if(a.by && b.by){
+    const by = { ...a.by };
+    for(const [dev, t] of Object.entries(b.by))
+      if(!by[dev] || (t.n || 0) > (by[dev].n || 0)) by[dev] = t;
+    return { ...sumTallies(Object.values(by)), by };
+  }
+  if((b.n || 0) !== (a.n || 0)) return (b.n || 0) > (a.n || 0) ? b : a;
+  return b.by ? b : a;
+}
+
 export function mergeDayTallies(a, b){
   const out = { ...(a || {}) };
-  for(const [k, v] of Object.entries(b || {})){
-    if(!(k in out) || (v.n || 0) > (out[k].n || 0)) out[k] = v;
-  }
+  for(const [k, v] of Object.entries(b || {})) out[k] = out[k] ? mergeDay(out[k], v) : v;
   return out;
 }
 
+// `erased` is when "Erase progress" was last used on the deck. A merge keeps every card it
+// finds, so without it the erased ones would come straight back from the folder's copy or
+// from another device; with it, only a review made after that moment counts.
 export function mergeProgressFile(local, folder){
-  return {
-    cards: mergeCards(local?.cards, folder?.cards),
-    days: mergeDayTallies(local?.days, folder?.days)
-  };
+  const erased = [local?.erased, folder?.erased].filter(Boolean).sort().pop();
+  let cards = mergeCards(local?.cards, folder?.cards);
+  if(erased){
+    const since = Date.parse(erased);
+    cards = Object.fromEntries(Object.entries(cards).filter(([, c]) => reviewTime(c) > since));
+  }
+  return { cards, days: mergeDayTallies(local?.days, folder?.days), ...(erased ? { erased } : {}) };
 }
 
 // Key-order-independent equality, for "did the merge actually change anything?" —
@@ -127,13 +147,14 @@ export function parseProgressFile(text){
   let obj;
   try { obj = JSON.parse(text); } catch { return null; }   // a torn write is not fatal
   if(obj?.format !== PROGRESS_FORMAT || typeof obj.cards !== 'object') return null;
-  return { cards: obj.cards || {}, days: obj.days || {} };
+  return { cards: obj.cards || {}, days: obj.days || {},
+           ...(typeof obj.erased === 'string' ? { erased: obj.erased } : {}) };
 }
 
-export function serializeProgressFile(deckId, cards, days){
+export function serializeProgressFile(deckId, cards, days, erased = null){
   return JSON.stringify({
     format: PROGRESS_FORMAT, version: 1, deck: deckId,
-    written: new Date().toISOString(), cards, days
+    written: new Date().toISOString(), ...(erased ? { erased } : {}), cards, days
   }, null, 1);
 }
 
@@ -155,6 +176,9 @@ export function serializeProgressFile(deckId, cards, days){
 // `failed` is true when a file could not be read. ⚠️ That is not "no file": a caller that
 // took it for one would write this device's copy over progress it never saw.
 //
+// `damaged` is the text of a file that was read but is not a progress file (cut short, say).
+// The next write replaces it, so writeDeckState puts a copy aside first.
+//
 // `texts` is what readStateTexts() returned, when the backend can read many files at once.
 export async function readDeckState(backend, ref, deckId, dir, texts = null){
   const readFile = async path => {
@@ -164,9 +188,9 @@ export async function readDeckState(backend, ref, deckId, dir, texts = null){
     return t;
   };
   try {
-    let state = dir
-      ? parseProgressFile(await readFile(deckProgressPath(dir, deckId)))
-      : null;
+    const text = dir ? await readFile(deckProgressPath(dir, deckId)) : null;
+    let state = parseProgressFile(text);
+    const damaged = !state && text?.trim() ? text : null;
     let legacy = false;
     for(const path of legacyProgressPaths(deckId)){
       const old = parseProgressFile(await readFile(path));
@@ -174,8 +198,8 @@ export async function readDeckState(backend, ref, deckId, dir, texts = null){
       legacy = true;
       state = state ? mergeProgressFile(state, old) : old;
     }
-    return { state, legacy, failed: false };
-  } catch { return { state: null, legacy: false, failed: true }; }
+    return { state, legacy, failed: false, damaged };
+  } catch { return { state: null, legacy: false, failed: true, damaged: null }; }
 }
 
 // The progress files of every deck in one read, or null when the backend has no such call.
@@ -188,11 +212,13 @@ export async function readStateTexts(backend, ref, decks){
 // `cleanLegacy` deletes the older copies after a successful write — asked for once per
 // launch (the merge), not on every debounced save, so the migration does not cost a
 // lookup per review burst.
-export async function writeDeckState(backend, ref, deckId, dir, cards, days, { cleanLegacy = false } = {}){
+export async function writeDeckState(backend, ref, deckId, dir, cards, days,
+                                     { cleanLegacy = false, erased = null, damaged = null } = {}){
   if(!dir) return false;              // no folder, nowhere to put it: the caller decides
   try {
+    if(damaged) await backend.writeFile(ref, damagedPath(deckId), damaged);
     await backend.writeFile(ref, deckProgressPath(dir, deckId),
-                            serializeProgressFile(deckId, cards, days));
+                            serializeProgressFile(deckId, cards, days, erased));
     if(cleanLegacy && backend.deleteFile){
       for(const path of legacyProgressPaths(deckId)){
         try { await backend.deleteFile(ref, path); }
@@ -201,6 +227,43 @@ export async function writeDeckState(backend, ref, deckId, dir, cards, days, { c
     }
     return true;
   } catch { return false; }
+}
+
+const damagedPath = deckId =>
+  `${STATE_DIR}/damaged/${progressFileName(deckId)}-${new Date().toISOString().replace(/[:.]/g, '-')}.json`;
+
+// ---------- sync conflict copies of progress files ----------
+// Two devices saved the same deck before either saw the other's file, and the sync tool kept
+// both: "White/French/.w-French.sync-conflict-20260907-142530-7KXPQ2A.json". The copy holds
+// real reviews, and it can be merged with nothing lost, so nobody has to be asked.
+
+/** The progress file a conflict copy is a copy of, or the path itself when it is not one. */
+export const conflictOriginal = path => String(path)
+  .replace(/\.sync-conflict-\d{8}-\d{6}(-[A-Za-z0-9]+)?(?=\.json$)/, '')
+  .replace(/ ?\([^()/]*(conflicted copy|SFConflict)[^()/]*\)(?=\.json$)/i, '');
+
+/** The readable conflict copies of one deck's file: [{ path, state }]. One that cannot be
+ *  read, or is not a progress file, is left out, and so it is left alone. */
+export async function readConflictCopies(backend, ref, deckId, dir, paths){
+  const own = dir && deckProgressPath(dir, deckId), out = [];
+  for(const path of paths || []){
+    if(path === own || conflictOriginal(path) !== own) continue;
+    try {
+      const state = parseProgressFile(await backend.readFile(ref, path));
+      if(state) out.push({ path, state });
+    } catch { /* the next sync tries again */ }
+  }
+  return out;
+}
+
+/** Deletes conflict copies, once the deck's own file is seen to hold `merged`. */
+export async function dropConflictCopies(backend, ref, deckId, dir, copies, merged){
+  if(!copies.length || !backend.deleteFile) return;
+  try {
+    if(!sameState(parseProgressFile(await backend.readFile(ref, deckProgressPath(dir, deckId))),
+                  JSON.parse(JSON.stringify(merged)))) return;
+    for(const { path } of copies) await backend.deleteFile(ref, path);
+  } catch { /* they stay, and the next sync merges them again */ }
 }
 
 // Removes a deck's progress file, wherever it lives. Used when the deck's folder has
