@@ -303,8 +303,9 @@
         </div>
 
         <div id="board" class="cg-wrap"></div>
-        <!-- The prompt and the feedback share one line: the answer takes the prompt's place,
-             so nothing below moves. Across decks (.stacked off) the prompt names the opening
+        <!-- The prompt and the feedback share one line. After an answer it is empty (the rows
+             below name the moves) but keeps its height, so nothing moves; the feedback is
+             for a failed write. Across decks (.stacked off) the prompt names the opening
              after the answer and keeps its own line. -->
         <div id="promptstack" class="promptstack stacked">
           <p id="prompt" class="prompt">Your move.</p>

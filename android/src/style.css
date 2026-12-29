@@ -623,9 +623,8 @@ button.tilesbtn.statblock { background:var(--card); border:1px solid var(--line)
 
 .prompt { text-align:center; color:var(--muted); margin:.8rem 0 .2rem; }
 .feedback { text-align:center; min-height:1.4rem; font-weight:600; margin:.2rem 0; }
-.feedback.ok { color:var(--ok); }
 .feedback.bad { color:var(--bad); }
-/* After a wrong answer this line is empty (the rows name both moves). Its height stays, or the
+/* After an answer this line is empty (the rows name the moves). Its height stays, or the
    board would jump, but above the opening's name, where the gap does not show. */
 .promptstack:not(.stacked) { display:flex; flex-direction:column; }
 .promptstack:not(.stacked) > .prompt.answered + .feedback:empty { order:-1; }

@@ -4428,15 +4428,6 @@ function lockedNote(note, lock, san){
 // stays the MAIN moves only, so every "files disagree" test (expected.length > 1) is
 // untouched; the side moves live in `card.side` and count as right answers too.
 const answersOf = card => [...(card?.expected || []), ...(card?.side || [])];
-const isSideAnswer = (card, uci) => (card?.side || []).some(e => e.uci === uci);
-// "Bb5 (main line) · Bc4 (side line)" — or just "Bb5" when there is no side line.
-function answerText(card){
-  // With its move number: "12.h4".
-  const n = san => numberedSan(card.fen, san);
-  if(!card?.side?.length) return card.expected.map(e => n(e.san)).join(' / ');
-  return card.expected.map(e => `${n(e.san)} (main line)`)
-    .concat(card.side.map(e => `${n(e.san)} (side line)`)).join(' \u00b7 ');
-}
 // The drill's rows carry their move numbers: 12.cxd5, 12. … h5.
 const cn = san => current ? numberedSan(current.fen, san) : san;
 
@@ -4775,11 +4766,7 @@ async function onUserMove(orig, dest){
     chess.move({ from: orig, to: dest, promotion: promo || 'q' });
     cg.set({ fen: chess.fen(), movable: { color: undefined, dests: new Map() },
              lastMove: [orig, dest], drawable: { autoShapes: [] } });
-    // With a side line, which one you played and what the other is.
-    $('feedback').textContent = '✓ ' + (current.side?.length
-      ? (isSideAnswer(current, uci) ? 'side line' : 'main line') + ' — ' + answerText(current)
-      : answerText(current));
-    $('feedback').className = 'feedback ok';
+    // No line of its own, right or wrong: the arrows and the rows below name the moves.
     $('prompt').classList.add('answered');
     sessionDone++; updateProgressLabel();
     grade(Rating.Good, true);
@@ -4792,9 +4779,6 @@ async function onUserMove(orig, dest){
     solved = 'wrong';
     cg.set({ fen: current.fen, turnColor: colorWord,
              movable: { color: undefined, dests: new Map() } });      // arrows: renderFromFiles
-    // No line of its own: the rows below name both moves, yours in red and the answer in green.
-    $('feedback').replaceChildren();
-    $('feedback').className = 'feedback';
     $('prompt').classList.add('answered');
     sessionDone++; updateProgressLabel();
     grade(Rating.Again, false);
