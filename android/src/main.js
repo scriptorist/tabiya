@@ -4129,6 +4129,7 @@ function nextCard(){
   clearCandidates();
   $('feedback').textContent = ''; $('feedback').className = 'feedback';
   $('prompt').classList.remove('answered');
+  $('prompt').style.minHeight = '';
   $('promptstack').classList.toggle('stacked', !mix);
   $('afterrow').classList.add('invisible');
   hideCommentLine();
@@ -4788,9 +4789,16 @@ async function onUserMove(orig, dest){
   }
 }
 
-// A session across decks hides the opening until the answer, then names it.
+// A session across decks (all of them, or a custom training) names the move's deck once it is
+// answered. "Deck:", because a deck can hold other openings too. One deck: nothing to name.
 function revealOpening(){
-  if(mix) $('prompt').textContent = `${deck.opening} · ${COLOR_LABEL[deck.color]}`;
+  if(mix){
+    // The question can take two lines on a phone and the deck's name one: keep its height, or
+    // the board would jump. nextCard gives it back.
+    const p = $('prompt');
+    p.style.minHeight = p.offsetHeight + 'px';
+    p.textContent = `Deck: ${deck.opening}`;
+  }
   drawClashNote(true);
 }
 
