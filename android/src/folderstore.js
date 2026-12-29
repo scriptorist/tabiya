@@ -61,7 +61,7 @@ export const legacyProgressPaths = deckId => [
   `${STATE_DIR}/progress/${progressFileName(deckId)}.json`,   // shared directory, color first
   `${STATE_DIR}/progress/${deckId}.json`                      // shared directory, color last
 ];
-const SETTINGS_PATH = `${STATE_DIR}/settings.json`;
+export const SETTINGS_PATH = `${STATE_DIR}/settings.json`;
 
 // Bookmarks go out as a pair: the Markdown is for reading on the computer where the
 // PGNs are edited, the JSON is what the app reads back so the list survives a reinstall
@@ -134,13 +134,17 @@ export function mergeProgressFile(local, folder){
 
 // Key-order-independent equality, for "did the merge actually change anything?" —
 // the two sides come from different stores, so insertion order proves nothing.
-function canon(x){
-  if(Array.isArray(x)) return '[' + x.map(canon).join(',') + ']';
-  if(x && typeof x === 'object')
-    return '{' + Object.keys(x).sort().map(k => JSON.stringify(k) + ':' + canon(x[k])).join(',') + '}';
-  return JSON.stringify(x) ?? 'null';   // undefined -> null, same as JSON round-trip
+// Plain values compare as JSON writes them: undefined is null, as after a round-trip.
+export function sameState(a, b){
+  if(a === b) return true;
+  const objA = a !== null && typeof a === 'object', objB = b !== null && typeof b === 'object';
+  if(!objA && !objB) return (JSON.stringify(a) ?? 'null') === (JSON.stringify(b) ?? 'null');
+  if(!objA || !objB || Array.isArray(a) !== Array.isArray(b)) return false;
+  if(Array.isArray(a)) return a.length === b.length && a.every((x, i) => sameState(x, b[i]));
+  const keys = Object.keys(a);
+  return keys.length === Object.keys(b).length
+    && keys.every(k => Object.hasOwn(b, k) && sameState(a[k], b[k]));
 }
-export const sameState = (a, b) => canon(a) === canon(b);
 
 export function parseProgressFile(text){
   if(!text) return null;
@@ -278,6 +282,22 @@ export async function removeDeckState(backend, ref, deckId, dir){
     try { await backend.deleteFile(ref, path); }
     catch { /* already gone, or the folder went with it */ }
   }
+}
+
+/** The backend with these files already read, all in one call where it can: each one's FIRST
+ *  readFile is answered from that read, any later one goes to the folder as always. */
+export async function readAhead(backend, ref, paths){
+  if(!backend.readFiles) return backend;
+  const texts = await backend.readFiles(ref, paths);
+  return Object.assign(Object.create(backend), {
+    async readFile(r, path){
+      if(!texts.has(path)) return backend.readFile(r, path);
+      const t = texts.get(path);
+      texts.delete(path);
+      if(t instanceof Error) throw t;
+      return t;
+    }
+  });
 }
 
 export async function readFolderSettings(backend, ref){

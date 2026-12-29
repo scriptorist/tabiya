@@ -208,13 +208,16 @@ const resolveTheme = t =>
   t === 'system' ? (systemDark?.matches ? 'dark' : 'light')
                  : (t === 'light' ? 'light' : 'dark');
 
+// The move sounds' volume is kept per KIND of device, as the board's size is.
+const VOLUME_KEY = () => document.documentElement.dataset.shell === 'desktop' ? 'soundVolumeDesktop' : 'soundVolume';
+
 function applySettings(){
   document.documentElement.setAttribute('data-theme', resolveTheme(settings.theme));
   // The engine reads its depth from here rather than holding its own copy, so a value
   // arriving from the folder on another device takes effect without a restart.
   E.setDepth(settings[E.depthSetting()] ?? E.defaultDepth());
   setBoardLink(settings.boardLink, openLichess);
-  setSounds(settings.sounds);
+  setSounds(settings.sounds, settings[VOLUME_KEY()]);
   for(const fn of settingsHooks){ try { fn(settings); } catch(e){ console.warn('settings hook:', e.message || e); } }
 }
 // A shell's own settings (the desktop's board size) ride in the same synced file:
@@ -3086,6 +3089,18 @@ function lineKeys(deckRec, moves){
   return out;
 }
 
+// lineKeys, remembered between launches: it needs the deck's move tree, and building the trees
+// of a few big decks took a phone over a second before Home could show anything. A deck's
+// `updated` changes whenever its record is written, so an old answer is never used.
+let lineKeyCache = null, lineKeysUsed = null;
+function knownLineKeys(deckRec, moves){
+  const at = `${APP_VERSION}|${APP_BUILD}|${deckRec.id}|${deckRec.updated}|${moves.join(' ')}`;
+  const keys = lineKeyCache?.[at] !== undefined ? lineKeyCache[at] : [...(lineKeys(deckRec, moves) || [])];
+  if(lineKeyCache) lineKeyCache[at] = keys;
+  if(lineKeysUsed) lineKeysUsed[at] = keys;
+  return keys.length ? new Set(keys) : null;
+}
+
 /** { scope: Map(deckId -> Set of card keys), missing: [index of each line not found] }. */
 function setScope(set, decks){
   const byId = new Map(decks.map(d => [d.id, d]));
@@ -3095,7 +3110,7 @@ function setScope(set, decks){
     // of the sets, and this covers a deck archived on a device with an older version.
     if(isArchived(l.deck)) return;
     const d = byId.get(l.deck);
-    const keys = d?.cards?.length ? lineKeys(d, l.moves) : null;
+    const keys = d?.cards?.length ? knownLineKeys(d, l.moves) : null;
     if(!keys){ missing.push(i); return; }
     if(!scope.has(d.id)) scope.set(d.id, new Set());
     for(const k of keys) scope.get(d.id).add(k);
@@ -3125,6 +3140,21 @@ async function setFigures(set, decks){
 
 async function renderSetCards(list, decks){
   const sets = await readSets();
+  if(!sets.length) return;
+  lineKeyCache ||= await store.getLineKeys().catch(() => ({}));
+  const had = new Set(Object.keys(lineKeyCache));
+  lineKeysUsed = {};
+  try { await drawSetCards(list, decks, sets); }
+  finally {
+    // Only what these sets use now is kept, so lines of older files do not pile up.
+    const used = lineKeyCache = lineKeysUsed, now = Object.keys(used);
+    lineKeysUsed = null;
+    if(now.length !== had.size || now.some(k => !had.has(k)))
+      store.putLineKeys(used).catch(() => {});       // best-effort: a miss costs one tree
+  }
+}
+
+async function drawSetCards(list, decks, sets){
   for(const set of sets){
     const { b, lines, openings, color, missing } = await setFigures(set, decks);
     const card = el('div', 'deckcard setcard' + (color ? ' side-' + color : ''));
@@ -4762,9 +4792,8 @@ async function onUserMove(orig, dest){
     solved = 'wrong';
     cg.set({ fen: current.fen, turnColor: colorWord,
              movable: { color: undefined, dests: new Map() } });      // arrows: renderFromFiles
-    // What you played in red, the answer in green: one color for both read as "this is wrong".
-    $('feedback').replaceChildren(el('span', 'fb-bad', '✗ ' + cn(sanOf(current.fen, uci))), ' ',
-                                  el('span', 'fb-ok', '✓ ' + answerText(current)));
+    // No line of its own: the rows below name both moves, yours in red and the answer in green.
+    $('feedback').replaceChildren();
     $('feedback').className = 'feedback';
     $('prompt').classList.add('answered');
     sessionDone++; updateProgressLabel();
@@ -13673,10 +13702,12 @@ async function runSyncOnce({ say } = {}){
   // PGN scan follows. Per-deck progress still waits for the plan, which it needs.
   let bookmarksMerged = 0, sharedChanged = false;
   try {
-    sharedChanged = await mergeFolderSettings(backend, rec, canWrite);
-    const marks = await mergeFolderBookmarks(backend, rec, canWrite);
+    const ahead = await FS.readAhead(backend, rec.ref,
+      [FS.SETTINGS_PATH, FS.BOOKMARKS_JSON_PATH, FS.BOOKMARKS_MD_PATH, TRASH_LIST]);
+    sharedChanged = await mergeFolderSettings(ahead, rec, canWrite);
+    const marks = await mergeFolderBookmarks(ahead, rec, canWrite);
     bookmarksMerged = marks.added;
-    if(canWrite) void purgeTrash(backend, rec.ref);   // best-effort, not awaited
+    if(canWrite) void purgeTrash(ahead, rec.ref);   // best-effort, not awaited
     sharedChanged = sharedChanged || marks.changed;
     if(route.screen === 'home') showBookmarkCount(shownBookmarks(await store.getBookmarks()).length);
   } catch { /* state files are best-effort; the PGN sync below does not depend on them */ }
@@ -13904,6 +13935,7 @@ async function renderSettings(){
   for(const r of document.querySelectorAll('input[name=theme]')) r.checked = r.value === settings.theme;
   $('movesounds').checked = settings.sounds !== false;
   segFor($('movesounds'));
+  drawVolume();
   for(const r of document.querySelectorAll('input[name=boardlink]')) r.checked = r.value === (settings.boardLink || 'fen');
   $('dailytarget').value = String(settings.dailyTarget ?? 0);
   $('pgnencoding').value = encodingMode();
@@ -14030,8 +14062,23 @@ for(const r of document.querySelectorAll('input[name=theme]')){
 }
 $('movesounds').addEventListener('change', async e => {
   await saveSettings({ sounds: e.target.checked });
+  drawVolume();
   playMove();
 });
+// Heard at every step of the slider; saved, and so synced, when it is let go.
+function drawVolume(){
+  const v = Math.min(100, Math.max(10, Number(settings[VOLUME_KEY()]) || 50));
+  $('soundvolume').value = String(v);
+  $('soundvolumeval').textContent = `${v}%`;
+  $('soundvolume').disabled = settings.sounds === false;
+  $('volumerow').classList.toggle('disabled', settings.sounds === false);
+}
+$('soundvolume').addEventListener('input', e => {
+  $('soundvolumeval').textContent = `${e.target.value}%`;
+  setSounds(settings.sounds, e.target.value);
+  playMove();
+});
+$('soundvolume').addEventListener('change', e => saveSettings({ [VOLUME_KEY()]: Number(e.target.value) }));
 for(const r of document.querySelectorAll('input[name=boardlink]')){
   r.addEventListener('change', () => saveSettings({ boardLink: r.value }));
 }

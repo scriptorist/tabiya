@@ -624,8 +624,14 @@ button.tilesbtn.statblock { background:var(--card); border:1px solid var(--line)
 .prompt { text-align:center; color:var(--muted); margin:.8rem 0 .2rem; }
 .feedback { text-align:center; min-height:1.4rem; font-weight:600; margin:.2rem 0; }
 .feedback.ok { color:var(--ok); }
-.feedback.bad, .fb-bad { color:var(--bad); }
-.fb-ok { color:var(--ok); margin-left:.6rem; white-space:nowrap; }
+.feedback.bad { color:var(--bad); }
+/* After a wrong answer this line is empty (the rows name both moves). Its height stays, or the
+   board would jump, but above the opening's name, where the gap does not show. */
+.promptstack:not(.stacked) { display:flex; flex-direction:column; }
+.promptstack:not(.stacked) > .prompt.answered + .feedback:empty { order:-1; }
+.volctl { display:flex; align-items:center; gap:.6rem; }
+.volctl input { width:9rem; accent-color:var(--accent); }
+.volctl span { min-width:2.8rem; text-align:right; font-variant-numeric:tabular-nums; }
 /* The candidate moves after an answer. Height is reserved for three rows — the most
    the list can hold — so the board does not jump between a one-row answer and a
    three-row one, the same reason #afterrow reserves its own space. */

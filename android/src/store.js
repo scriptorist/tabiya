@@ -83,28 +83,51 @@ function normalize(rec, id){
   };
 }
 
-export async function listDecks(){
+// The decks are read out of IndexedDB once and shared: copying them all out (megabytes, on a
+// phone's processor) nine times in one launch was a good part of the wait. Every write drops
+// the copy. ⚠️ So a record read here belongs to everybody: never change one in place, make a
+// new object and putDeck it. A dev build freezes them, and a write into one throws.
+let decksP = null;
+function deepFreeze(x){
+  if(x && typeof x === 'object' && !Object.isFrozen(x)){ Object.freeze(x); Object.values(x).forEach(deepFreeze); }
+  return x;
+}
+const shared = rec => import.meta.env?.DEV ? deepFreeze(rec) : rec;
+async function readDecks(){
   const db = await dbP;
   const [keys, vals] = await Promise.all([db.getAllKeys('decks'), db.getAll('decks')]);
-  return keys.map((k, i) => normalize(vals[i], k))
+  return keys.map((k, i) => shared(normalize(vals[i], k)))
              .sort((a, b) => a.opening.localeCompare(b.opening));
 }
 
+export async function listDecks(){
+  const mine = decksP ||= readDecks();
+  try { return [...await mine]; }
+  catch(e){ if(decksP === mine) decksP = null; throw e; }
+}
+
 export async function getDeck(id){
+  if(decksP) return (await listDecks()).find(d => d.id === id) || null;
   const db = await dbP;
-  return normalize(await db.get('decks', id), id);
+  return shared(normalize(await db.get('decks', id), id));
+}
+
+// Dropped before the write and after it: a read that began in between may hold either version.
+async function changingDecks(write){
+  decksP = null;
+  try { return await write(); } finally { decksP = null; }
 }
 
 export async function putDeck(deck){
   const db = await dbP;
-  await db.put('decks', { ...deck, updated: new Date().toISOString() }, deck.id);
+  await changingDecks(() => db.put('decks', { ...deck, updated: new Date().toISOString() }, deck.id));
 }
 
 export async function deleteDeck(id){
   const db = await dbP;
-  await Promise.all([
+  await changingDecks(() => Promise.all([
     db.delete('decks', id), db.delete('progress', id), db.delete('history', id)
-  ]);
+  ]));
 }
 
 export async function getProgress(id){
@@ -180,6 +203,9 @@ export const DEFAULTS = {
   engineOn: true, engineDepth: 14, engineDepthDesktop: null, deckSort: 'alpha',
   // The sound of a move, on every board.
   sounds: true,
+  // How loud, in percent: one for phones and one for computers, whose speakers differ. On top
+  // of the device's own volume.
+  soundVolume: 50, soundVolumeDesktop: 50,
   // The optional layer over position mode: same cards, same schedule, walked in line
   // order. Off by default — position mode is the model, and this is a way of meeting it.
   lineMode: false,
@@ -389,6 +415,18 @@ export async function getTabScan(){
 export async function putTabScan(rec){
   const db = await dbP;
   await db.put('settings', rec, 'tabscan');
+}
+
+// The card keys of the training sets' lines (main.js › setScope), so Home draws the sets
+// without building a move tree for each of their decks at every launch.
+export async function getLineKeys(){
+  const db = await dbP;
+  return (await db.get('settings', 'linekeys')) || {};
+}
+
+export async function putLineKeys(rec){
+  const db = await dbP;
+  await db.put('settings', rec, 'linekeys');
 }
 
 export async function clearTabScan(){

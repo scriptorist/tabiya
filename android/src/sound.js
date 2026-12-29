@@ -53,14 +53,25 @@ export function samples(kind, rate){
   return out;
 }
 
-let on = true, ctx = null;
+let on = true, volume = 50, ctx = null, gain = null;
 const buffers = {};
-export function setSounds(v){ on = v !== false; }
+/** `percent` 0 to 100. Squared, so that half the slider sounds about half as loud. */
+export function setSounds(v, percent = 50){
+  on = v !== false;
+  const p = Number(percent);
+  volume = Number.isFinite(p) ? Math.min(100, Math.max(0, p)) : 50;
+  if(gain) gain.gain.value = (volume / 100) ** 2;
+}
 
 export function playMove(capture = false){
   if(!on || document.hidden) return;
   try {
     ctx ||= new AudioContext({ latencyHint: 'interactive' });
+    if(!gain){
+      gain = ctx.createGain();
+      gain.gain.value = (volume / 100) ** 2;
+      gain.connect(ctx.destination);
+    }
     if(ctx.state === 'suspended') void ctx.resume();
     const kind = capture ? 'capture' : 'move';
     if(!buffers[kind]){
@@ -71,7 +82,7 @@ export function playMove(capture = false){
     const src = ctx.createBufferSource();
     src.buffer = buffers[kind];
     src.playbackRate.value = .97 + Math.random() * .06;    // no two moves exactly alike
-    src.connect(ctx.destination);
+    src.connect(gain);
     src.start();
   } catch { /* a device with no sound */ }
 }

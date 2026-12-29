@@ -93,6 +93,15 @@ public class FolderSyncPlugin extends Plugin {
     private final Map<String, String> docIdCache = new HashMap<>();
     private String cachedTreeUri = null;
 
+    /**
+     * The same for the hidden .json files (each deck's progress), so readFiles() right after
+     * a list() does not list every folder a second time. Only while the listing is fresh: a
+     * provider may give a replaced file a new id.
+     */
+    private final Map<String, String> hiddenIdCache = new HashMap<>();
+    private long hiddenIdsAt = 0;
+    private static final long HIDDEN_IDS_MS = 10_000;
+
     // ------------------------------------------------------------------
     // pick
     // ------------------------------------------------------------------
@@ -182,7 +191,9 @@ public class FolderSyncPlugin extends Plugin {
         List<JSObject> entries = new ArrayList<>();
         List<String> hidden = new ArrayList<>();
         docIdCache.clear();
+        hiddenIdCache.clear();
         cachedTreeUri = uriStr;
+        hiddenIdsAt = android.os.SystemClock.elapsedRealtime();
 
         try {
             walk(treeUri, entries, hidden);
@@ -212,6 +223,7 @@ public class FolderSyncPlugin extends Plugin {
         final List<JSObject> files = new ArrayList<>();
         final List<String> fileIds = new ArrayList<>();
         final List<String> hidden = new ArrayList<>();   // hidden .json files
+        final List<String> hiddenIds = new ArrayList<>();
         Folder(String docId, String path) { this.docId = docId; this.path = path; }
     }
 
@@ -225,6 +237,7 @@ public class FolderSyncPlugin extends Plugin {
             List<Folder> next = new ArrayList<>();
             for (Folder f : inParallel(tasks)) {
                 hidden.addAll(f.hidden);
+                for (int i = 0; i < f.hidden.size(); i++) hiddenIdCache.put(f.hidden.get(i), f.hiddenIds.get(i));
                 for (int i = 0; i < f.files.size(); i++) {
                     if (out.size() >= MAX_FILES) return;
                     out.add(f.files.get(i));
@@ -260,8 +273,10 @@ public class FolderSyncPlugin extends Plugin {
                 long modified = c.isNull(4) ? 0 : c.getLong(4);
 
                 if (name == null) continue;
-                if (name.startsWith(".") && name.endsWith(".json"))
+                if (name.startsWith(".") && name.endsWith(".json")) {
                     folder.hidden.add(folder.path.isEmpty() ? name : folder.path + "/" + name);
+                    folder.hiddenIds.add(docId);
+                }
                 // Sync conflicts and editor droppings: never repertoire files.
                 if (name.startsWith(".") || name.equals("__MACOSX")) continue;
 
@@ -306,7 +321,9 @@ public class FolderSyncPlugin extends Plugin {
         // two) has an empty cache; rebuild it rather than failing.
         if (!uriStr.equals(cachedTreeUri) || docIdCache.isEmpty()) {
             docIdCache.clear();
+            hiddenIdCache.clear();
             cachedTreeUri = uriStr;
+            hiddenIdsAt = android.os.SystemClock.elapsedRealtime();
             try {
                 walk(treeUri, new ArrayList<>(), new ArrayList<>());
             } catch (Exception e) {
@@ -494,7 +511,9 @@ public class FolderSyncPlugin extends Plugin {
 
     /**
      * readFile for many paths at once. Every folder on the way is listed ONCE, however many
-     * of the files are in it. A path in neither `files` nor `failed` does not exist.
+     * of the files are in it, and a file that a list() moments ago saw is opened directly
+     * (one that cannot be is looked up as the others are). A path in neither `files` nor
+     * `failed` does not exist.
      */
     @PluginMethod
     public void readFiles(PluginCall call) {
@@ -509,7 +528,22 @@ public class FolderSyncPlugin extends Plugin {
         }
 
         try {
-            List<String> wanted = paths.toList();
+            List<String> wanted = new ArrayList<>(paths.<String>toList());
+            JSArray files = new JSArray();
+            JSArray failed = new JSArray();
+            if (uriStr.equals(cachedTreeUri)
+                    && android.os.SystemClock.elapsedRealtime() - hiddenIdsAt < HIDDEN_IDS_MS) {
+                List<Callable<JSObject>> direct = new ArrayList<>();
+                for (String path : wanted) {
+                    String id = hiddenIdCache.get(path);
+                    if (id != null) direct.add(() -> readOne(treeUri, id, path));
+                }
+                for (JSObject o : inParallel(direct)) {
+                    if (o == null) continue;
+                    files.put(o);
+                    wanted.remove(o.getString("path"));
+                }
+            }
             Map<String, String> ids = new HashMap<>();      // path -> document id, found so far
             ids.put("", DocumentsContract.getTreeDocumentId(treeUri));
             Set<String> level = new LinkedHashSet<>();
@@ -541,8 +575,6 @@ public class FolderSyncPlugin extends Plugin {
                 found.add(path);
                 tasks.add(() -> readOne(treeUri, id, path));
             }
-            JSArray files = new JSArray();
-            JSArray failed = new JSArray();
             List<JSObject> read = inParallel(tasks);
             for (int i = 0; i < read.size(); i++) {
                 if (read.get(i) == null) failed.put(found.get(i)); else files.put(read.get(i));
