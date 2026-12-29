@@ -1,37 +1,50 @@
-// The sound of a wooden piece on a wooden board, computed here: no audio files.
+// The sound of a weighted piece on a thick board, computed here: no audio files.
 //
-// A knock is a very short contact noise that sets a few modes of the wood ringing, each at its
-// own pitch and each dying within some hundredths of a second (the higher, the sooner). A
-// capture is two of them: the piece that is hit, then the board.
-const MODES = [ // Hz, level, decay in seconds
-  [118, .55, .034], [214, 1, .028], [391, .72, .021], [742, .42, .013],
-  [1187, .26, .0085], [1933, .15, .0055], [2870, .08, .0035]];
+// A hit is a crowd of weak tones, each dying within some hundredths of a second, so dense that no
+// single one is heard as a note (seven clear ones rang like bamboo), plus a burst of filtered
+// noise for the contact and, for the board, a low thump. A capture is two DIFFERENT hits: a
+// bright clack, piece against piece, and then the piece landing, lower and quieter.
+const BOARD = { lo: 70, hi: 1000, center: 170, width: .9, decay: .028, noise: .7, cut: 900, ndecay: .010, body: 1.2 };
+const CLACK = { lo: 500, hi: 5200, center: 1500, width: .5, decay: .0055, noise: 1.3, cut: 4200, ndecay: .002, body: 0 };
+const TONES = 70, THUMP = 82, LASTS = .2;                  // tones, Hz, seconds
 
-function knock(out, rate, at, { pitch = 1, level = 1, bright = 1 } = {}){
-  const from = Math.round(at * rate);
-  let seed = 7919 + from, low = 0;
-  const noise = () => ((seed = (seed * 16807) % 2147483647) / 1073741823.5) - 1;
-  for(let i = from; i < out.length; i++){
-    const t = (i - from) / rate;
-    let v = 0;
-    MODES.forEach(([f, a, d], n) => {
-      v += a * (n > 2 ? bright : 1) * Math.exp(-t / d) * Math.sin(2 * Math.PI * f * pitch * t);
-    });
-    low += .35 * (noise() - low);                          // the contact, with its hiss taken off
-    v += low * .9 * bright * Math.exp(-t / .0022);
-    out[i] += level * v * Math.min(1, t / .0006);          // no click at the very start
+function hit(out, rate, at, V, { level = 1, pitch = 1, seed = 11 } = {}){
+  const r = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const from = Math.round(at * rate), n = Math.min(out.length - from, Math.floor(LASTS * rate));
+  const sum = new Float64Array(n);
+  for(let m = 0; m < TONES; m++){
+    const f = V.lo * Math.pow(V.hi / V.lo, (m + r()) / TONES) * pitch;
+    const x = Math.log(f / V.center) / V.width, w = 2 * Math.PI * f / rate;
+    const amp = Math.exp(-x * x) * (.5 + r()) / 6;
+    const fall = Math.exp(-1 / (rate * V.decay * Math.pow(V.center / f, .6) * (.7 + .6 * r())));
+    const phase = 2 * Math.PI * r();
+    // A dying sine from its two previous samples: no sin() or exp() for each one of them.
+    const c1 = 2 * fall * Math.cos(w), c2 = fall * fall;
+    let a = amp * Math.sin(phase), b = amp * fall * Math.sin(w + phase);
+    for(let i = 0; i < n; i++){ sum[i] += a; const c = c1 * b - c2 * a; a = b; b = c; }
+  }
+  const k = 1 - Math.exp(-2 * Math.PI * V.cut / rate);
+  let l1 = 0, l2 = 0;
+  for(let i = 0; i < n; i++){
+    const t = i / rate;
+    l1 += k * (2 * r() - 1 - l1); l2 += k * (l1 - l2);
+    let v = sum[i] + V.noise * l2 * Math.exp(-t / V.ndecay);
+    if(V.body) v += V.body * Math.exp(-t / .022) * Math.sin(2 * Math.PI * THUMP * pitch * t * (1 + .25 * Math.exp(-t / .01)));
+    out[from + i] += level * v * Math.min(1, t / .0004);   // no click at the very start
   }
 }
 
 /** The samples of one sound, mono, peaking at 0.6. */
 export function samples(kind, rate){
-  const out = new Float32Array(Math.round(rate * (kind === 'capture' ? .24 : .18)));
+  const out = new Float32Array(Math.round(rate * (kind === 'capture' ? .28 : .26)));
   if(kind === 'capture'){
-    knock(out, rate, 0, { pitch: 1.55, level: .75, bright: 1.5 });
-    knock(out, rate, .042, { pitch: .94 });
+    hit(out, rate, 0, CLACK, { seed: 23 });
+    hit(out, rate, .038, BOARD, { level: .28 });
   } else {
-    knock(out, rate, 0);
-    knock(out, rate, .013, { pitch: 1.06, level: .2 });    // the base settling
+    hit(out, rate, 0, BOARD);
+    hit(out, rate, .021, BOARD, { level: .16, pitch: 1.15, seed: 37 });  // the base settling
+    // A touch of clack, for phones: their speakers hardly play the lows.
+    hit(out, rate, 0, CLACK, { level: .7, pitch: .8, seed: 23 });
   }
   const peak = out.reduce((m, v) => Math.max(m, Math.abs(v)), 0);
   const fade = Math.round(rate * .01);
