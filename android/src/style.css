@@ -818,9 +818,20 @@ button.tilesbtn.statblock { background:var(--card); border:1px solid var(--line)
 
 /* ---------- reading the folder (main.js › showLoading) ---------- */
 .folderloading { position:fixed; left:50%; transform:translateX(-50%); z-index:14; pointer-events:none;
-  bottom:max(1rem, env(safe-area-inset-bottom)); width:min(300px, calc(100vw - 32px)); box-sizing:border-box;
-  padding:.6rem .9rem .75rem; border-radius:12px; background:var(--card); border:1px solid var(--line);
-  color:var(--fg); font-size:.85rem; text-align:center; box-shadow:0 4px 18px rgba(0,0,0,.35); }
+  bottom:max(1rem, env(safe-area-inset-bottom)); width:min(290px, calc(100vw - 32px)); box-sizing:border-box;
+  padding:.7rem 1rem .8rem; border-radius:14px; color:var(--fg); font-size:.95rem; font-weight:600;
+  background:color-mix(in srgb, var(--accent) 24%, var(--card)); border:1px solid var(--accent);
+  box-shadow:0 6px 24px rgba(0,0,0,.4); }
+.loadline { display:flex; align-items:center; justify-content:center; gap:.6rem; }
+.loadline .enginespin { width:.95rem; height:.95rem; box-sizing:border-box; }
+/* Home and a deck's screen: at the top, under the header, where the eye is. */
+body:has(#home:not([hidden]), #deck:not([hidden])) .folderloading { bottom:auto;
+  top:calc(env(safe-area-inset-top) + 4.2rem); }
+.folderloading :is(.loadtrack, .enginespin) { --track:color-mix(in srgb, var(--accent) 28%, var(--card)); }
+/* What is about to change is gray, and takes no tap, until it has been read. */
+:is(#homego, #dailycard, #overview, #setlist, #decksort, #decklist, #deckstats) { transition:opacity .25s, filter .25s; }
+.folderbusy :is(#homego, #dailycard, #overview, #setlist, #decksort, #decklist, #deckstats) {
+  opacity:.4; filter:grayscale(1); pointer-events:none; }
 .loadtrack { height:4px; margin-top:.5rem; border-radius:999px; overflow:hidden; background:var(--track); }
 .loadbar { height:100%; border-radius:999px; background:var(--accent); transition:width .2s; }
 .sliding .loadbar { width:35%; transition:none; animation:loadslide 1.2s ease-in-out infinite; }
@@ -828,6 +839,7 @@ button.tilesbtn.statblock { background:var(--card); border:1px solid var(--line)
 @media (prefers-reduced-motion:reduce) { .sliding .loadbar { width:100%; animation:thinkpulse 1.1s ease-in-out infinite; } }
 /* No drill starts until the folder has been read. */
 .folderreading :is(.learnall, .decklearn, .settrain, #pickgo, #treepractice) { opacity:.45; pointer-events:none; }
+.folderbusy :is(#homego, #setlist, #decklist) :is(.learnall, .decklearn, .settrain) { opacity:1; }   /* gray once, not twice */
 
 /* ---------- bookmark / omit, under the candidates ---------- */
 /* Both secondary to Next: deciding what to do about a disagreement is the occasional

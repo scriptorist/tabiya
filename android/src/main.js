@@ -1671,7 +1671,7 @@ async function renderHomeNow(){
   const rescan = unlabelled && unlabelled !== homeScanned;
   if(rescan) homeScanned = unlabelled;
   if(!tabState || rescan)
-    refreshTabState().then(async () => {
+    walkForHome().then(async () => {
       if(route.screen !== 'home') return;
       if(rescan && tabState) renderHome();
       else {
@@ -5993,6 +5993,12 @@ async function refreshTabState({ onProgress = null, force = false } = {}){
     // out — and because a line edited at a keyboard can merge two findings into one
     // without the app running the analysis again. Same rule as the settled sweep: store
     // state and the exported list, never a PGN write.
+    // Each deck's walk is one blocking chunk: done here one by one, with a tap let in between.
+    for(const d of decks)
+      if(marks.some(b => b.deckId === d.id && (BM.isWeak(b) || BM.isLong(b) || BM.isWon(b)))){
+        await yieldToUI();
+        deckEvalIndex(d);
+      }
     {
       const ids = new Set(settled.map(s => s.id));
       let list = await store.getBookmarks();
@@ -13568,16 +13574,18 @@ async function rebuildStored(deckRec){
 // read the whole folder twice; the second waits, and then finds nothing left to read.
 let syncQueue = Promise.resolve();
 
-// ---------- "Reading your folder…" ----------
-// A strip at the foot of the window, over whatever screen is open: nothing moves when it comes
-// or goes, so a tap never lands on a button that has just shifted. The bar slides while the
+// ---------- "Loading your repertoire…" ----------
+// A pill over the screen: nothing moves when it comes or goes, so a tap never lands on a button
+// that has just shifted. At the top on Home and a deck's screen, whose numbers are gray meanwhile
+// (they are about to change); at the foot elsewhere, clear of the board. The bar slides while the
 // folder is being listed (nobody knows yet how much there is), then fills (`part`, 0 to 1) as
 // the changed files are read and their decks prepared.
 function showLoading(on, part = null){
   const box = $('folderloading');
   box.hidden = !on;
+  document.body.classList.toggle('folderbusy', on);
   if(!on) return;
-  $('folderloadingtext').textContent = part !== null ? 'Loading the changes in your folder…' : 'Reading your folder…';
+  $('folderloadingtext').textContent = part !== null ? 'Loading the changes…' : 'Loading your repertoire…';
   box.classList.toggle('sliding', part === null);
   $('folderloadingbar').style.width = part === null ? '' : `${Math.round(100 * part)}%`;
 }
@@ -13586,6 +13594,13 @@ function showLoading(on, part = null){
 // would start from the progress of before another device's answers. The Train buttons are gray
 // meanwhile, and render() waits here whatever opened the drill. A read that fails lets it start.
 let folderRead = Promise.resolve();
+// Home's walk through every PGN (refreshTabState) waits for the launch read: both at once share
+// one processor, and the numbers on screen come from the read.
+let launchReadDone;
+const launchRead = new Promise(r => { launchReadDone = r; });
+let homeWalk = null;                     // one at a time: a second drawing joins the first
+const walkForHome = () => homeWalk ||= launchRead.then(() => folderRead)
+  .then(() => refreshTabState()).finally(() => { homeWalk = null; });
 const LOADING_AFTER_MS = 200;            // a quick read says nothing
 function readingFolder(job){
   document.body.classList.add('folderreading');
@@ -14232,4 +14247,5 @@ if(import.meta.env.DEV){
   history.replaceState(route, '');
   await render(route);
   launchSync = syncOnLaunch();                    // deliberately not awaited (shellWrites.freshen waits)
+  launchSync.finally(launchReadDone);
 })();
