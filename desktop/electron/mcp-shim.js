@@ -22,6 +22,7 @@ const http = require('node:http');
 const readline = require('node:readline');
 const { spawn } = require('node:child_process');
 const { TOOLS, isWrite, modeOf } = require('./mcp-tools');
+const { selfPath } = require('./self-path');
 
 const PROTOCOLS = ['2025-06-18', '2025-03-26', '2024-11-05'];
 const START_TIMEOUT_MS = 45_000;
@@ -125,7 +126,7 @@ function run({ app }){
     const opts = { detached: true, stdio: 'ignore', env, cwd: appPath };
     const [cmd, args] = (!udd && process.platform === 'linux' && fs.existsSync(script))
       ? ['bash', [script]]
-      : [process.execPath, app.isPackaged ? [...(udd ? [udd] : [])] : [appPath, ...(udd ? [udd] : [])]];
+      : [selfPath(), app.isPackaged ? [...(udd ? [udd] : [])] : [appPath, ...(udd ? [udd] : [])]];
     // ⚠️⚠️ NOT A CHILD OF THIS PROCESS. An MCP client that stops or restarts this server
     // kills its whole process TREE — Claude Code's reaper signals every descendant,
     // `detached` or not — and Electron quits gracefully on SIGTERM. A child Tabiya would

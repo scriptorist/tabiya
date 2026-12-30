@@ -91,5 +91,15 @@ for(const [o, what] of [[{ fen: START, depth: '12\nx' }, 'a string depth'], [{ f
   ok(w.runner === null && fs.readFileSync(mine, 'utf8') === 'my own script', 'a tabiya-runner.mjs that is not ours is left alone');
 }
 
+// --- the command an MCP client is given
+{
+  const { selfPath } = require('../electron/self-path.js');
+  const mount = '/tmp/.mount_TabiyaAb12Cd', file = '/home/user/Apps/Tabiya.AppImage';
+  ok(selfPath({ APPIMAGE: file, APPDIR: mount }, mount + '/tabiya-desktop') === file, 'an AppImage gives its own file, not its mount');
+  ok(selfPath({ APPIMAGE: '/x/Terminal.AppImage', APPDIR: '/tmp/.mount_TermXy' }, '/opt/Tabiya/tabiya-desktop') === '/opt/Tabiya/tabiya-desktop',
+     "another AppImage's variables are ignored");
+  ok(selfPath({}, 'C:\\Tabiya\\Tabiya.exe') === 'C:\\Tabiya\\Tabiya.exe', 'an installed app gives its binary');
+}
+
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

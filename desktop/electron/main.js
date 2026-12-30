@@ -15,6 +15,7 @@ const analyze = require('./analyze');
 const prepare = require('./prepare');
 const mcp = require('./mcp-bridge');
 const guards = require('./guards');
+const { selfPath } = require('./self-path');
 
 let mainWindow = null;
 
@@ -256,8 +257,9 @@ ipcMain.handle('engine:drillClose', () => engine.drillClose());
 // under 'wasm-unsafe-eval'.
 // What an assistant's client needs to start the launcher: this binary, and — from a
 // source tree, where the binary is a stock Electron — the app folder in front of --mcp.
+// An AppImage runs from a mount folder that is new at every start: self-path.js names the file.
 ipcMain.handle('mcp:info', () => ({
-  command: process.execPath,
+  command: selfPath(),
   args: [...(app.isPackaged ? [] : [app.getAppPath()]), '--mcp',
          // see MCP_MODE above: without it the launcher cannot start under a client
          ...(process.platform === 'linux' ? ['--ozone-platform=headless'] : [])]
