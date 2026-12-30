@@ -4,7 +4,10 @@
 
 Website: [tabiya.dev](https://tabiya.dev)
 
-![Tabiya on the desktop: Home, with today's rings, your learning progress and your decks](images/screenshots/home.png)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="images/screenshots/home-dark.png">
+  <img src="images/screenshots/home-light.png" alt="Tabiya on the desktop: Home, with today's rings, your learning progress and your decks">
+</picture>
 
 Analyze on the desktop, drill on the go:
 
@@ -64,14 +67,26 @@ Each opening folder becomes a **deck**. Put as many PGN files in it as you like,
 
 **3. Drill.** Tabiya shows each position where it's your move and asks for the move from your repertoire. Moves you know come back less often, and the ones you miss come back sooner. Watch every move go from *seen* to *learned* to *mastered*.
 
-![The drill: find the move from your repertoire](images/screenshots/drill.png)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="images/screenshots/drill-dark.png">
+  <img src="images/screenshots/drill-light.png" alt="The drill after your move, with Stockfish's evaluations">
+</picture>
 
 On the phone:
 
 <p>
-  <img src="images/screenshots/android-home.png" width="260" alt="Tabiya on Android: Home, with today's rings and your learning progress">
-  <img src="images/screenshots/android-drill.png" width="260" alt="The drill on Android: White to move, play your line">
-  <img src="images/screenshots/android-answer.png" width="260" alt="The drill on Android after your move">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="images/screenshots/android-home-dark.png">
+    <img src="images/screenshots/android-home-light.png" width="260" alt="Tabiya on Android: Home, with today's rings and your learning progress">
+  </picture>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="images/screenshots/android-drill-dark.png">
+    <img src="images/screenshots/android-drill-light.png" width="260" alt="The drill on Android: White to move, play your line">
+  </picture>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="images/screenshots/android-answer-dark.png">
+    <img src="images/screenshots/android-answer-light.png" width="260" alt="The drill on Android after your move">
+  </picture>
 </p>
 
 ## Analyze your decks
@@ -83,7 +98,10 @@ On the desktop, **Analyze decks** runs Stockfish over a whole opening and bookma
 - **Two moves:** the same position has two answers in your files.
 - **Short lines** and **long lines**, **side lines** you haven't marked yet, **PGN errors**, and more.
 
-![Analysis: Stockfish over a whole deck](images/screenshots/analysis.png)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="images/screenshots/analysis-dark.png">
+  <img src="images/screenshots/analysis-light.png" alt="Analysis: Stockfish over a whole deck">
+</picture>
 
 ## Bookmarks
 
@@ -91,13 +109,14 @@ Every finding becomes a **bookmark**: one card per position, grouped by deck. Op
 
 You can also bookmark any position yourself while drilling or exploring, to come back to it later.
 
-![Bookmarks: one card per position to look at again](images/screenshots/bookmarks.png)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="images/screenshots/bookmarks-dark.png">
+  <img src="images/screenshots/bookmarks-light.png" alt="Bookmarks: one card per position to look at again">
+</picture>
 
 ## Light/dark theme
 
 Tabiya comes in light and dark: Settings › Theme (Dark, Light or System).
-
-![The drill in the dark theme, with your move and Stockfish's choice](images/screenshots/drill-dark.png)
 
 ## What Tabiya writes to your files
 
