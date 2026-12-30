@@ -4521,11 +4521,17 @@ function renderFromFiles(ans, playedUci, wasCorrect, beforeFen){
   }
   const lock = cardValidation();
   const hasSide = !!current.side?.length;
+  // A move of the user's without a number says why, in the number's place.
+  const mine = (e, note) => {
+    const ev = fmt(evalOf(e.san)), row = candRow('good', cn(e.san), ev || 'not analyzed yet', note);
+    if(!ev) row.querySelector('.cand-eval').classList.add('none');
+    return row;
+  };
   for(const e of current.expected)
-    box.appendChild(lockRow(candRow('good', cn(e.san), fmt(evalOf(e.san)),
+    box.appendChild(lockRow(mine(e,
       lockedNote(hasSide ? 'your main line' : 'your line', lock, e.san)), lock, e.san));
   for(const e of current.side || [])
-    box.appendChild(candRow('good', cn(e.san), fmt(evalOf(e.san)), 'your side line'));
+    box.appendChild(mine(e, 'your side line'));
 
   if(disagrees && !playedIsBest){
     // A lock grays every other move, as the computer's path does. Only the locked move carries
@@ -4845,8 +4851,8 @@ function drawClashNote(answered){
   const sans = current?.expected?.length > 1 ? current.expected.map(e => e.san) : null;
   note.hidden = !sans || !answered;
   if(note.hidden) return;
-  const named = `${sans.slice(0, -1).join(', ')} and ${sans.at(-1)}`;
-  note.textContent = `${sans.length === 2 ? 'Both' : 'All of'} ${named} are correct here: your files play each of them.`;
+  // One line: the rows above name the moves.
+  note.textContent = `${sans.length === 2 ? 'Both' : 'All'} green moves are correct.`;
 }
 
 // Progressive: a move seen for the first time opens the next move on its lines,

@@ -560,16 +560,21 @@ button.tilesbtn.statblock { background:var(--card); border:1px solid var(--line)
 
 /* ---------- drill ---------- */
 #drillcount { color:var(--muted); font-size:.9rem; }
-.boardarea { flex:1; display:flex; flex-direction:column; padding-top:var(--drill-top); }
+.boardarea { flex:1; display:flex; flex-direction:column; padding-top:var(--deck-above); }
 /* The board's height on the screen comes from the screen alone: half of what is left once the
    header, the board and an ordinary answer (two rows) are in. Never from what is shown, so no
    answer, comment, note or kind of session moves it. */
 #drill { --drill-board:min(100vw - 84px, 68dvh, 476px);
-  --drill-top:max(0px, (100dvh - var(--drill-board) - 27rem) / 2); }
+  --drill-free:max(0px, (100dvh - var(--drill-board) - 27rem) / 2); }
+/* The rings take a little of that free height, where there is any, and the board stays put. */
+#drill { --ring-grow:min(.7rem, var(--drill-free)); --drill-top:calc(var(--drill-free) - var(--ring-grow));
+  --deck-above:min(var(--drill-top), var(--drill-top) / 2 + 9px); }
+#drill .ring.mini { width:calc(2.3rem + var(--ring-grow)); height:calc(2.3rem + var(--ring-grow)); }
 /* One distance between the blocks under the board: the line, the rows, the two rows of buttons. */
 #drill { --drill-gap:.8rem; }
 @media (max-height:880px) { #drill { --drill-gap:.4rem; margin-bottom:-16px; } }
-.deckline { margin:0; min-height:1.5rem; line-height:1.5rem; text-align:center; color:var(--muted);
+/* Halfway between the rings and the board, wherever the Replay row leaves it the room. */
+.deckline { margin:0 0 calc(var(--drill-top) - var(--deck-above)); min-height:1.5rem; line-height:1.5rem; text-align:center; color:var(--muted);
   white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 /* Never taller than the space available, so the board stays square and fully visible
    in landscape and on short screens. */
@@ -630,7 +635,7 @@ button.tilesbtn.statblock { background:var(--card); border:1px solid var(--line)
    light shades. */
 #board.prevmove cg-board square.last-move { background-color:rgba(128,110,214,.42); }
 
-.promptstack { display:grid; margin:var(--drill-gap) 0; min-height:1.5rem; }
+.promptstack { display:grid; margin:var(--drill-gap) 0 0; min-height:1.5rem; }
 .promptstack > * { grid-area:1 / 1; min-width:0; align-self:center; }
 .prompt { text-align:center; color:var(--muted); margin:0; line-height:1.5rem;
   white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
@@ -641,8 +646,13 @@ button.tilesbtn.statblock { background:var(--card); border:1px solid var(--line)
 .volctl { display:flex; align-items:center; gap:.6rem; }
 .volctl input { width:9rem; accent-color:var(--accent); }
 .volctl span { min-width:2.8rem; text-align:right; font-variant-numeric:tabular-nums; }
-/* The candidate moves after an answer. No height is reserved: nothing above them moves, and
-   the buttons follow the last row. */
+/* The candidate moves after an answer. Room for three rows is always kept and the rows sit in
+   the middle of it, so the buttons under them never move. A fourth row, or the note under the
+   rows, fits by drawing the rows closer. */
+.answerbox { display:flex; flex-direction:column; justify-content:center;
+  min-height:calc(5.3rem + 2 * var(--drill-gap)); }
+.answerbox:has(.cand:nth-child(4), .clashnote:not([hidden])) .cand { padding-block:0; line-height:1.1rem; }
+.answerbox:has(.clashnote:not([hidden])) .candidates { gap:.05rem; }
 .candidates { margin:0; display:flex; flex-direction:column; gap:.2rem; align-items:stretch; }
 .cand { display:flex; align-items:baseline; gap:.5rem; font-size:.9rem;
   padding:.2rem .55rem; border-radius:8px; border-left:3px solid transparent;
@@ -651,6 +661,8 @@ button.tilesbtn.statblock { background:var(--card); border:1px solid var(--line)
 .cand-eval { font-variant-numeric:tabular-nums; font-weight:600; min-width:3rem; }
 .cand.unlockable { cursor:pointer; }
 .cand.unlockable:hover, .cand.unlockable:focus-visible { filter:brightness(1.25); }
+.cand-eval.none { font-weight:400; font-size:.8rem; white-space:nowrap; }
+.cand.good .cand-eval.none { color:var(--muted); }   /* "not analyzed yet" */
 .cand-note { color:var(--muted); font-size:.8rem; margin-left:auto; text-align:right; }
 /* red = what you played, green = your line, blue = the engine's improvement — the same
    three colors the arrows on the board use. */
@@ -787,7 +799,7 @@ button.tilesbtn.statblock { background:var(--card); border:1px solid var(--line)
 .liveeval .le-depth:empty { display:none; }
 
 /* The drill's warning when the files hold two moves for the position. */
-.clashnote { text-align:center; color:var(--learning); font-size:.88rem; margin:.5rem 0 0; }
+.clashnote { text-align:center; color:var(--learning); font-size:.88rem; line-height:1.2rem; margin:0; }
 .clashnote[hidden] { display:none; }
 /* An invisible switch must not hold the left end open before an answer: the replay
    button belongs there. The row's min-height still reserves the line. */
@@ -858,8 +870,13 @@ body:has(#home:not([hidden]), #deck:not([hidden])) .folderloading { bottom:auto;
 /* Both secondary to Next: deciding what to do about a disagreement is the occasional
    action, moving on is the constant one, so neither may be the button the thumb finds
    first. Reserves its line for the same reason #afterrow does. */
-.markrow { display:flex; gap:.5rem; justify-content:center; align-items:center;
-  flex-wrap:wrap; min-height:2.2rem; margin-top:var(--drill-gap, .35rem); }
+/* Two halves: the lock always in the left one, the bookmark in the right one, whatever each
+   button says at the moment. */
+.markrow { display:grid; grid-template-columns:minmax(0,1fr) 10.9rem; gap:.5rem; align-items:center;
+  width:100%; max-width:22rem; margin:0 auto; min-height:2.2rem; }
+.markrow > .pill { grid-column:2; padding-inline:.5rem; white-space:nowrap; }
+.markrow > .lockbtn { grid-column:1; }
+.markrow > :is(.marknote, .markbar) { grid-column:1 / -1; }
 /* Writing a decision into the PGN files takes seconds on a phone. While it does, this
    row IS the progress report — see markBusy(). Full width so the bar sits under its
    own message rather than beside it. */

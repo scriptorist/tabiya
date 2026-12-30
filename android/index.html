@@ -319,11 +319,13 @@
                green — your repertoire's move
                blue  — Stockfish's move, whenever it is not one of the repertoire's
              Every row carries the evaluation, so the gap between them is visible
-             rather than implied. The buttons follow the last row at the same distance,
-             however many there are. -->
-        <div id="candidates" class="candidates"></div>
-        <!-- Shown when the files hold two moves for this position. -->
-        <p id="clashnote" class="clashnote" hidden></p>
+             rather than implied. The box keeps the height of three rows and centers what
+             it holds, so the buttons under it never move. -->
+        <div class="answerbox">
+          <div id="candidates" class="candidates"></div>
+          <!-- Shown when the files hold two moves for this position. -->
+          <p id="clashnote" class="clashnote" hidden></p>
+        </div>
         <!-- What you can do about a disagreement: bookmark it, omit it, or a note
              saying you already did one of those. Reserves its height for the same
              reason #afterrow does. -->
