@@ -1,6 +1,6 @@
 <h1><img src="images/tabiya-favicon-256.png" width="48" height="48" align="absmiddle" alt=""> Tabiya</h1>
 
-**Learn openings your way**: set up your opening folders, drop your PGNs into them, analyze and improve your lines… and keep drilling!
+**Learn chess openings your way**: set up your opening folders, drop your PGNs into them, analyze and improve your lines… and keep drilling!
 
 Website: [tabiya.dev](https://tabiya.dev)
 
@@ -34,8 +34,6 @@ The apps aren't signed by Apple or Microsoft, so the first launch needs one extr
 - **Linux**: make the AppImage executable (`chmod +x Tabiya-*.AppImage`), or install the `.deb` with `sudo apt install ./Tabiya-*.deb`.
 - **Android**: allow your browser or file manager to install unknown apps when Android asks. To get updates too, use [Obtainium](#android-with-obtainium).
 
-Then get Stockfish (see [Getting Stockfish](#getting-stockfish)) to analyze your decks.
-
 ### Android with Obtainium
 
 [Obtainium](https://github.com/ImranR98/Obtainium) installs apps straight from their GitHub releases and tells you when there is a new version.
@@ -44,9 +42,30 @@ Then get Stockfish (see [Getting Stockfish](#getting-stockfish)) to analyze your
 2. In Obtainium, open **Add App**, paste `https://github.com/scriptorist/tabiya` and tap **Add**.
 3. Tap **Install**, and allow Obtainium to install unknown apps when Android asks.
 
-## How to use it
+## First steps
 
-**1. Make a folder for your repertoire.** One folder for White, one for Black, and one folder per opening inside them:
+1. **Download and install Tabiya** on your computer, and on your phone if you want to drill there too.
+2. **Choose your folder.** Put your PGN files in one folder, with a subfolder for each opening, and choose it when Tabiya opens for the first time. Each opening becomes a deck.
+3. **Get Stockfish.** Tabiya doesn't include an engine: download it and choose it in **Settings › Analysis** (see [Getting Stockfish](#getting-stockfish)).
+4. **Analyze your decks** (desktop only). Open **Analysis**, click **Analyze all…** and choose what to bookmark: better moves, bad lines, short lines, long lines…
+
+   <picture>
+     <source media="(prefers-color-scheme: dark)" srcset="images/screenshots/analyze-dark.png">
+     <img src="images/screenshots/analyze-light.png" width="560" alt="The Analyze all decks window: which moves and lines become bookmarks">
+   </picture>
+
+5. **Review your bookmarks.** Keep your move, take Stockfish's, add a side line or end the line there. Tabiya writes your choices to your PGN files.
+6. **Drill.** Click **Train all**, or **Train** on a single deck. To drill on the go, sync your folder to your phone and choose it in the Android app.
+7. **Check your progress.** The rings on Home show your day, and the **Learning** page shows how many moves you have seen, learned and mastered.
+
+   <picture>
+     <source media="(prefers-color-scheme: dark)" srcset="images/screenshots/learning-dark.png">
+     <img src="images/screenshots/learning-light.png" width="700" alt="The Learning page: moves mastered, learned and seen, the reviews coming up, and each deck">
+   </picture>
+
+## How it works
+
+**Make a folder for your repertoire.** One folder for White, one for Black, and one folder per opening inside them:
 
 ```
 Repertoire
@@ -63,9 +82,9 @@ Repertoire
 
 Each opening folder becomes a **deck**. Put as many PGN files in it as you like, use subfolders, or keep one big file: Tabiya builds the move tree from all of them. A deck can be a whole opening or a single variation. You decide.
 
-**2. Point Tabiya at the folder.** There is nothing to import: the files stay where they are, and you can keep editing them in your preferred PGN application or text editor, and Tabiya picks up the changes.
+**Point Tabiya at the folder.** There is nothing to import: the files stay where they are, and you can keep editing them in your preferred PGN application or text editor, and Tabiya picks up the changes.
 
-**3. Drill.** Tabiya shows each position where it's your move and asks for the move from your repertoire. Moves you know come back less often, and the ones you miss come back sooner. Watch every move go from *seen* to *learned* to *mastered*.
+**Drill.** Tabiya shows each position where it's your move and asks for the move from your repertoire. Moves you know come back less often, and the ones you miss come back sooner. Watch every move go from *seen* to *learned* to *mastered*.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="images/screenshots/drill-dark.png">
