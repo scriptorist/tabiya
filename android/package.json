@@ -11,7 +11,7 @@
   "author": "",
   "license": "GPL-3.0-or-later",
   "dependencies": {
-    "@capacitor/android": "^8.4.1",
+    "@capacitor/android": "^9.2.1",
     "@capacitor/cli": "^8.4.1",
     "@capacitor/core": "^8.4.1",
     "@mliebelt/pgn-parser": "^1.6.0",
