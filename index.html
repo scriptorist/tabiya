@@ -171,6 +171,12 @@ try { const t = localStorage.getItem('theme'); if (t === 'light' || t === 'dark'
     <h2>Connect your AI assistant</h2>
     <p class="lead">The desktop app includes an <a href="https://github.com/scriptorist/tabiya#use-it-with-an-ai-assistant-mcp">MCP server</a>, so you can connect Tabiya to your preferred AI provider and ask about your repertoire. It's off until you turn it on.</p>
   </div>
+  <a class="zoom mcp" href="images/mcp-light.png">
+    <picture>
+      <source srcset="images/mcp-dark.png" media="(prefers-color-scheme: dark)">
+      <img class="shot" src="images/mcp-light.png" width="1168" height="826" loading="lazy" alt="Settings › This computer: turn on the MCP server and copy its values to your AI assistant">
+    </picture>
+  </a>
 </section>
 
 <section class="wrap" id="download">

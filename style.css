@@ -90,7 +90,7 @@ figure { margin:0; }
 .steps.pairs { grid-template-columns:repeat(2, 1fr); column-gap:56px; }
 .steps h3 { font-size:20px; margin-bottom:8px; }
 .points { display:grid; grid-template-columns:repeat(3, 1fr); gap:20px; margin-top:32px; }
-.points > div { padding:24px; background:var(--card); border:1px solid var(--line); border-radius:12px; text-align:center; }
+.points > div { display:flex; flex-direction:column; justify-content:center; padding:24px; background:var(--card); border:1px solid var(--line); border-radius:12px; text-align:center; }
 .points h3 { font-size:20px; margin-bottom:8px; }
 .points p { margin:0; color:var(--muted); }
 .first { margin:0; padding:0; list-style:none; counter-reset:step; }
@@ -107,6 +107,7 @@ figure { margin:0; }
 .first .pair { margin-top:32px; }
 .first li > .today { max-width:595px; }
 .first .btn { margin-top:12px; }
+.mcp { max-width:584px; margin:32px auto 0; }
 /* The screenshot viewer. */
 #viewer { width:100vw; height:100dvh; max-width:none; max-height:none; margin:0; padding:0; border:0; background:none; color:#fff; touch-action:pinch-zoom; }
 #viewer:focus { outline:none; }
