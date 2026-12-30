@@ -11,7 +11,7 @@
 <link rel="apple-touch-icon" href="images/icon-256.png">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://tabiya.dev/">
-<meta property="og:title" content="Tabiya: learn openings your way">
+<meta property="og:title" content="Tabiya: learn chess openings your way">
 <meta property="og:description" content="Spaced repetition for your own PGN files. Free and open source.">
 <meta property="og:image" content="https://tabiya.dev/images/social-preview.png">
 <meta property="og:image:width" content="1280">
@@ -43,13 +43,17 @@ try { const t = localStorage.getItem('theme'); if (t === 'light' || t === 'dark'
 
 <div class="hero wrap center">
   <div class="narrow">
-    <h1>Learn openings your way</h1>
-    <p class="lead">Tabiya turns a folder of PGN files into a chess opening trainer. Analyze your lines on the computer, and drill them anywhere.</p>
+    <h1>Learn chess openings your way</h1>
+    <p class="lead">Tabiya turns your folder of PGN files into a chess opening trainer. Analyze and improve your lines on the computer, and drill them anywhere.</p>
     <div class="actions">
       <a class="btn main" href="#download">Download</a>
       <a class="btn" href="https://github.com/scriptorist/tabiya">View on GitHub</a>
     </div>
-    <p class="small">Free, open source and no account needed<br>Windows, macOS, Linux and Android</p>
+    <ul class="dots small">
+      <li>Free and open source</li>
+      <li>Works locally on your device (no account needed)</li>
+      <li>Available for Windows, macOS, Linux and Android</li>
+    </ul>
   </div>
   <picture>
     <source srcset="images/home-dark.png" media="(prefers-color-scheme: dark)">
@@ -60,9 +64,11 @@ try { const t = localStorage.getItem('theme'); if (t === 'light' || t === 'dark'
 <section class="wrap two">
   <div>
     <h2>Your repertoire is just a folder with your own PGN files</h2>
-    <p>There is nothing to import. Point Tabiya at your folder, and each opening becomes a deck.</p>
-    <p>The files stay where they are. Keep editing them in your favorite PGN or text editor, and Tabiya picks up the changes.</p>
-    <p>Your progress is saved in the same folder, as plain text. Uninstall Tabiya and your files are still there.</p>
+    <ul class="dots">
+      <li>Nothing to import—just point Tabiya at your folder, and each opening becomes a deck.</li>
+      <li>If you edit your files in your favorite PGN editor, Tabiya will pick up the changes.</li>
+      <li>Your progress is saved in the same folder, in hidden files, so you can sync it and continue where you left off on another device.</li>
+    </ul>
   </div>
   <div class="tree" role="img" aria-label="Example of a repertoire folder">
     <div class="t0"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6a1 1 0 0 1 1-1h5l2 2h9a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z"/></svg>Repertoire</div>
@@ -81,7 +87,7 @@ try { const t = localStorage.getItem('theme'); if (t === 'light' || t === 'dark'
 <section class="wrap">
   <div class="narrow center">
     <h2>Drill the moves you keep forgetting</h2>
-    <p class="lead">Tabiya shows a position and asks for your move. The ones you know come back less often, and the ones you miss come back sooner.</p>
+    <p class="lead">Tabiya will show you positions from your openings, and you will need to find the move. The ones you learn will come back less often, and the ones you miss will come back sooner.</p>
   </div>
   <picture>
     <source srcset="images/drill-dark.png" media="(prefers-color-scheme: dark)">
@@ -92,7 +98,7 @@ try { const t = localStorage.getItem('theme'); if (t === 'light' || t === 'dark'
 <section class="wrap">
   <div class="narrow center">
     <h2>Analyze on the desktop…</h2>
-    <p class="lead">Run Stockfish over a whole opening, then decide what to do with each thing it finds. Tabiya writes your choices to your PGN files.</p>
+    <p class="lead">Run Stockfish over your opening files to find better moves, bad lines, long lines, positions with two different moves, etc. Each finding will become a bookmark, where you will need to make a decision.</p>
   </div>
   <div class="pair">
     <figure>
@@ -111,7 +117,7 @@ try { const t = localStorage.getItem('theme'); if (t === 'light' || t === 'dark'
 <section class="wrap">
   <div class="narrow center">
     <h2>…and drill on the phone</h2>
-    <p class="lead">The Android app has one job: practicing on the go, with no account and no connection. It has no engine on purpose. Deep analysis needs a computer, and your phone reads the results from the same files.</p>
+    <p class="lead">With the Android app, you can practice on the go.</p>
   </div>
   <div class="phones">
     <picture>
@@ -141,11 +147,40 @@ try { const t = localStorage.getItem('theme'); if (t === 'light' || t === 'dark'
     <a class="card" href="https://github.com/scriptorist/tabiya/releases/latest"><b>Android</b><span>.apk</span></a>
   </div>
   <p class="small center" style="margin-top:20px">The apps aren't signed by Apple or Microsoft, so the first launch needs <a href="https://github.com/scriptorist/tabiya#download">one extra step</a>.</p>
-  <div class="steps">
-    <div>
-      <h3>Get Stockfish</h3>
-      <p>To analyze your decks, <a href="https://stockfishchess.org/download/">download Stockfish</a> and choose it in Settings › Analysis.</p>
+</section>
+
+<section class="wrap" id="first-steps">
+  <div class="narrow center">
+    <h2>First steps</h2>
+  </div>
+  <div class="two top">
+    <ol class="first">
+      <li><b>Download and install Tabiya</b> on your computer, and on your phone if you want to drill there too.</li>
+      <li><b>Choose your folder.</b> Put your PGN files in one folder, with a subfolder for each opening, and choose it when Tabiya opens for the first time. Each opening becomes a deck.</li>
+      <li><b>Get Stockfish.</b> Tabiya doesn't include an engine: <a href="https://stockfishchess.org/download/">download Stockfish</a> and choose it in Settings › Analysis.</li>
+      <li><b>Analyze your decks</b> (desktop only). Open Analysis, click "Analyze all…" and choose what to bookmark: better moves, bad lines, short lines, long lines…</li>
+      <li><b>Review your bookmarks.</b> Keep your move, take Stockfish's, add a side line or end the line there. Tabiya writes your choices to your PGN files.</li>
+      <li><b>Drill.</b> Click "Train all", or "Train" on a single deck. To drill on the go, sync your folder to your phone and choose it in the Android app.</li>
+      <li><b>Check your progress.</b> The rings on Home show your day, and the Learning page shows how many moves you have seen, learned and mastered.</li>
+    </ol>
+    <div class="stack">
+      <figure>
+        <picture>
+          <source srcset="images/analyze-dark.png" media="(prefers-color-scheme: dark)">
+          <img class="shot" src="images/analyze-light.png" width="820" height="732" loading="lazy" alt="The Analyze all decks window: which moves and lines become bookmarks">
+        </picture>
+        <figcaption><b>Analyze all decks:</b> choose what becomes a bookmark.</figcaption>
+      </figure>
+      <figure>
+        <picture>
+          <source srcset="images/learning-dark.png" media="(prefers-color-scheme: dark)">
+          <img class="shot" src="images/learning-light.png" width="1400" height="900" loading="lazy" alt="The Learning page: moves mastered, learned and seen, the reviews coming up, and each deck">
+        </picture>
+        <figcaption><b>Learning:</b> your progress, and the reviews coming up.</figcaption>
+      </figure>
     </div>
+  </div>
+  <div class="steps pairs">
     <div>
       <h3>Sync your folder</h3>
       <p>To use Tabiya on more than one device, sync the folder with Syncthing, Dropbox, Google Drive, Nextcloud…</p>

@@ -93,6 +93,21 @@ figcaption b { color:var(--fg); }
 .card span { display:block; font-size:15px; color:var(--muted); }
 .steps { display:grid; grid-template-columns:repeat(3, 1fr); gap:36px; margin-top:44px; font-size:16px; }
 .steps p { color:var(--muted); margin:0; }
+.steps.pairs { grid-template-columns:repeat(2, 1fr); column-gap:56px; }
+.dots { margin:0; padding-left:1.2em; }
+.dots li + li { margin-top:10px; }
+.dots li::marker { color:var(--accent); }
+/* Centered as a block, with its lines aligned on the left. */
+.hero .dots { width:fit-content; margin-inline:auto; text-align:left; }
+.hero .dots li + li { margin-top:2px; }
+.two.top { align-items:start; margin-top:36px; }
+.first { margin:0; padding:0; list-style:none; counter-reset:step; }
+.first li { position:relative; padding:0 0 24px 52px; counter-increment:step; }
+.first li::before {
+  content:counter(step); position:absolute; left:0; top:-2px; width:34px; height:34px; border-radius:50%;
+  display:grid; place-items:center; background:var(--accent); color:var(--on-accent); font-size:16px; font-weight:700;
+}
+.stack { display:grid; gap:28px; }
 .facts { margin:24px 0 0; padding:0; list-style:none; }
 .facts li { padding:16px 0; border-top:1px solid var(--line); }
 
@@ -112,7 +127,7 @@ details li b { color:var(--fg); }
   body { font-size:17px; }
   .hero { padding-top:32px; }
   section { padding-top:64px; }
-  .two, .pair, .steps { grid-template-columns:1fr; gap:28px; }
+  .two, .pair, .steps, .steps.pairs { grid-template-columns:1fr; gap:28px; }
   .cards { grid-template-columns:1fr 1fr; }
   .tree { font-size:14px; padding:20px; }
   header .wrap { flex-wrap:wrap; gap:6px 12px; }
