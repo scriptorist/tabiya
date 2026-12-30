@@ -47,7 +47,7 @@ The apps aren't signed by Apple or Microsoft, so the first launch needs one extr
 1. **Download and install Tabiya** on your computer (and on your Android phone if you want to drill on the go).
 2. **Choose your folder.** Put your PGN files in one folder with two directories (White and Black), each one containing a subfolder for each opening, which will become a deck.
 3. **Get Stockfish.** Tabiya doesn't include an engine: download it and choose it in **Settings › Analysis** (see [Getting Stockfish](#getting-stockfish)).
-4. **Analyze your decks** (desktop only). Open **Analysis › Analyze all…** and choose what to bookmark: better moves, bad lines, short lines, long lines…
+4. **Analyze your decks** (desktop only). Open **Analysis › Analyze all** and choose what to bookmark: better moves, bad lines, short lines, long lines…
 
    <picture>
      <source media="(prefers-color-scheme: dark)" srcset="images/screenshots/analyze-dark.png">
@@ -55,7 +55,7 @@ The apps aren't signed by Apple or Microsoft, so the first launch needs one extr
    </picture>
 
 5. **Review your bookmarks.** Lock the moves you want to keep, add side lines, extend or shorten your lines, etc. Tabiya writes your choices to your PGN files.
-6. **Drill.** You can practice on the computer and, if you install the Android app, also on the go (you'll need to sync your folder to your phone).
+6. **Drill** on the computer, and on the go with your Android phone.
 7. **Check your progress.** The rings on the home page show your daily practice, while the **Learning** page shows your all-time progress.
 
    <picture>
