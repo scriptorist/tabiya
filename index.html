@@ -85,6 +85,7 @@ try { const t = localStorage.getItem('theme'); if (t === 'light' || t === 'dark'
   <ol class="first">
     <li>
       <p class="lead"><b>Download and install Tabiya</b> on your computer (and on your Android phone if you want to drill on the go).</p>
+      <a class="btn main" href="#download">Download</a>
     </li>
     <li>
       <p class="lead"><b>Choose your folder.</b> Put your PGN files in one folder with two directories (White and Black), each one containing a subfolder for each opening, which will become a deck.</p>
@@ -105,7 +106,7 @@ try { const t = localStorage.getItem('theme'); if (t === 'light' || t === 'dark'
       </a>
     </li>
     <li>
-      <p class="lead"><b>Analyze your decks</b> (desktop only). Open <span class="ui">Analysis › Analyze all…</span> and choose what to bookmark: better moves, bad lines, short lines, long lines…</p>
+      <p class="lead"><b>Analyze your decks</b> (desktop only). Open <span class="ui">Analysis › Analyze all</span> and choose what to bookmark: better moves, bad lines, short lines, long lines…</p>
       <a class="zoom" href="images/analyze-light.png">
         <picture>
           <source srcset="images/analyze-dark.png" media="(prefers-color-scheme: dark)">
@@ -131,7 +132,7 @@ try { const t = localStorage.getItem('theme'); if (t === 'light' || t === 'dark'
       </div>
     </li>
     <li>
-      <p class="lead"><b>Drill.</b> You can practice on the computer and, if you install the Android app, also on the go (you'll need to sync your folder to your phone).</p>
+      <p class="lead"><b>Drill</b> on the computer, and on the go with your Android phone.</p>
       <div class="pair with-phone">
       <a class="zoom" href="images/drill-light.png">
         <picture>
@@ -149,6 +150,12 @@ try { const t = localStorage.getItem('theme'); if (t === 'light' || t === 'dark'
     </li>
     <li>
       <p class="lead"><b>Check your progress.</b> The rings on the home page show your daily practice, while the Learning page shows your all-time progress.</p>
+      <a class="zoom today" href="images/today-light.png">
+        <picture>
+          <source srcset="images/today-dark.png" media="(prefers-color-scheme: dark)">
+          <img class="shot" src="images/today-light.png" width="1189" height="423" loading="lazy" alt="Today's rings on the home page: your daily goal, your accuracy and your new moves">
+        </picture>
+      </a>
       <a class="zoom" href="images/learning-light.png">
         <picture>
           <source srcset="images/learning-dark.png" media="(prefers-color-scheme: dark)">
@@ -157,16 +164,6 @@ try { const t = localStorage.getItem('theme'); if (t === 'light' || t === 'dark'
       </a>
     </li>
   </ol>
-  <div class="steps pairs">
-    <div>
-      <h3>Sync your folder</h3>
-      <p>To use Tabiya on more than one device, sync the folder with Syncthing, Dropbox, Google Drive, Nextcloud…</p>
-    </div>
-    <div>
-      <h3>Keep backups</h3>
-      <p>Tabiya checks every change before it writes to your files, but things can still go wrong.</p>
-    </div>
-  </div>
 </section>
 
 <section class="wrap" id="ai">
@@ -181,13 +178,24 @@ try { const t = localStorage.getItem('theme'); if (t === 'light' || t === 'dark'
     <h2>Download</h2>
     <p class="lead">Tabiya is free and open source (GPL-3.0-or-later).</p>
   </div>
+  <!-- Direct links to one version: change the number here at every release (Tabiya-VERSION-…, twice per link). -->
   <div class="cards">
-    <a class="card" href="https://github.com/scriptorist/tabiya/releases/latest"><b>Windows</b><span>.exe</span></a>
-    <a class="card" href="https://github.com/scriptorist/tabiya/releases/latest"><b>macOS</b><span>.dmg</span></a>
-    <a class="card" href="https://github.com/scriptorist/tabiya/releases/latest"><b>Linux</b><span>.deb, .AppImage</span></a>
-    <a class="card" href="https://github.com/scriptorist/tabiya/releases/latest"><b>Android</b><span>.apk</span></a>
+    <div class="card"><b>Windows</b><div><a href="https://github.com/scriptorist/tabiya/releases/download/v0.1.10/Tabiya-0.1.10-win-x64.exe" aria-label="Download for Windows: .exe">.exe</a></div></div>
+    <div class="card"><b>macOS</b><div><a href="https://github.com/scriptorist/tabiya/releases/download/v0.1.10/Tabiya-0.1.10-mac-arm64.dmg" aria-label="Download for macOS: Apple silicon">Apple silicon</a><a href="https://github.com/scriptorist/tabiya/releases/download/v0.1.10/Tabiya-0.1.10-mac-x64.dmg" aria-label="Download for macOS: Intel">Intel</a></div></div>
+    <div class="card"><b>Linux</b><div><a href="https://github.com/scriptorist/tabiya/releases/download/v0.1.10/Tabiya-0.1.10-linux-amd64.deb" aria-label="Download for Linux: .deb">.deb</a><a href="https://github.com/scriptorist/tabiya/releases/download/v0.1.10/Tabiya-0.1.10-linux-x86_64.AppImage" aria-label="Download for Linux: .AppImage">.AppImage</a></div></div>
+    <div class="card"><b>Android</b><div><a href="https://github.com/scriptorist/tabiya/releases/download/v0.1.10/Tabiya-0.1.10-android.apk" aria-label="Download for Android: .apk">.apk</a></div></div>
   </div>
   <p class="small center" style="margin-top:20px">The apps aren't signed by Apple or Microsoft, so the first launch needs <a href="https://github.com/scriptorist/tabiya#download">one extra step</a>.</p>
+  <div class="steps pairs">
+    <div>
+      <h3>Sync your folder</h3>
+      <p>To use Tabiya on more than one device, sync the folder with Syncthing, Dropbox, Google Drive, Nextcloud…</p>
+    </div>
+    <div>
+      <h3>Keep backups</h3>
+      <p>Tabiya checks every change before it writes to your files, but things can still go wrong.</p>
+    </div>
+  </div>
 </section>
 
 </main>
