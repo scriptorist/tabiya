@@ -81,6 +81,14 @@ try {
   check(/app\.asar/.test(url || ''), 'runs from the installed package: ' + url);
   check(home, 'the home or welcome screen is showing');
   check(!uncaught.length, 'no uncaught errors' + uncaught.map(e => '\n      ' + e).join(''));
+  // The system draws its window buttons over the page's top bar (on the left on a Mac).
+  const bar = JSON.parse(await js(`(() => { const o = navigator.windowControlsOverlay, a = o?.visible && o.getTitlebarAreaRect();
+    return JSON.stringify({ area: a ? [a.left, a.right] : null, covered: !a ? [] :
+      [...document.querySelectorAll('#topbar button')].filter(b => b.checkVisibility()).filter(b => {
+        const r = b.getBoundingClientRect(); return r.width && (r.left < a.left || r.right > a.right + 1); })
+      .map(b => b.title || b.textContent) }); })()`) || '{}');
+  if(process.platform !== 'linux') check(bar.area, 'the free part of the title bar is known: ' + bar.area);
+  check(bar.covered && !bar.covered.length, 'the window buttons cover none of ours' + (bar.covered || []).map(t => '\n      ' + t).join(''));
   console.log('\nOn screen:\n' + (await js('document.body.innerText') || '').replace(/\n+/g, '\n').slice(0, 600) + '\n');
 
   const png = await send('Page.captureScreenshot', { format: 'png' });
