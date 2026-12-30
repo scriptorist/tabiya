@@ -6,7 +6,7 @@ Tabiya turns your folder of PGN files into a chess opening trainer. Analyze and 
 
 Available for Windows, macOS, Linux and Android: [download it here](#download), or visit [tabiya.dev](https://tabiya.dev).
 
-<p>
+<p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="images/screenshots/home-dark.png">
     <img src="images/screenshots/home-light.png" alt="Home: today's rings, your learning progress and your decks">
@@ -53,31 +53,18 @@ The apps aren't signed by Apple or Microsoft, so the first launch needs one extr
 
 2. **Choose your folder.** Put your PGN files in one folder with two directories (White and Black), each one containing a subfolder for each opening, which will become a deck:
 
-   ```
-   Repertoire
-   ├── White
-   │   ├── Sicilian
-   │   │   ├── Open.pgn
-   │   │   └── Closed.pgn
-   │   └── Italian
-   │       └── Giuoco Piano.pgn
-   └── Black
-       └── Caro-Kann
-           └── Advance.pgn
-   ```
-
-   A deck can have one PGN file or many, in subfolders too. There is nothing to import: the files stay where they are, you can keep editing them in any other application, and Tabiya picks up the changes.
-
-   <p>
+   <p align="center">
      <picture>
        <source media="(prefers-color-scheme: dark)" srcset="images/screenshots/welcome-dark.png">
-       <img src="images/screenshots/welcome-light.png" width="700" alt="The first time you open Tabiya: how to lay out your folder, and the button to choose it">
+       <img src="images/screenshots/welcome-light.png" width="700" alt="The first time you open Tabiya: a Repertoire folder with White and Black inside, one folder for each opening, and the PGN files in them">
      </picture>
    </p>
 
+   A deck can have one PGN file or many, in subfolders too. There is nothing to import: the files stay where they are, you can keep editing them in any other application, and Tabiya picks up the changes.
+
 3. **Get Stockfish.** Tabiya doesn't include an engine: [download Stockfish](https://stockfishchess.org/download/) (one file, no installer) and choose it in **Settings › Analysis**.
 
-   <p>
+   <p align="center">
      <picture>
        <source media="(prefers-color-scheme: dark)" srcset="images/screenshots/engine-dark.png">
        <img src="images/screenshots/engine-light.png" width="700" alt="Settings › Analysis: choose Stockfish and how deep it searches">
@@ -91,7 +78,7 @@ The apps aren't signed by Apple or Microsoft, so the first launch needs one extr
    - **Two moves:** the same position has two answers in your files.
    - **Short lines** and **long lines**, **side lines** you haven't marked yet, **PGN errors**, and more.
 
-   <p>
+   <p align="center">
      <picture>
        <source media="(prefers-color-scheme: dark)" srcset="images/screenshots/analyze-dark.png">
        <img src="images/screenshots/analyze-light.png" width="560" alt="Analyze all decks: choose which moves and lines become bookmarks">
@@ -102,7 +89,7 @@ The apps aren't signed by Apple or Microsoft, so the first launch needs one extr
 
    You can also bookmark any position yourself while drilling or exploring, to come back to it later.
 
-   <p>
+   <p align="center">
      <picture>
        <source media="(prefers-color-scheme: dark)" srcset="images/screenshots/bookmarks-dark.png">
        <img src="images/screenshots/bookmarks-light.png" width="49%" alt="Bookmarks: one card for each position to look at again">
@@ -115,14 +102,14 @@ The apps aren't signed by Apple or Microsoft, so the first launch needs one extr
 
 6. **Drill** on the computer, and on the go with your Android phone. Tabiya shows each position where it's your move and asks for the move from your repertoire.
 
-   <p>
+   <p align="center">
      <picture>
        <source media="(prefers-color-scheme: dark)" srcset="images/screenshots/drill-dark.png">
        <img src="images/screenshots/drill-light.png" width="700" alt="The drill on the computer: after the right move, with Stockfish's evaluation">
      </picture>
    </p>
 
-   <p>
+   <p align="center">
      <picture>
        <source media="(prefers-color-scheme: dark)" srcset="images/screenshots/android-home-dark.png">
        <img src="images/screenshots/android-home-light.png" width="220" alt="Tabiya on Android: Home, with today's rings and your learning progress">
@@ -139,14 +126,14 @@ The apps aren't signed by Apple or Microsoft, so the first launch needs one extr
 
 7. **Check your progress.** The rings on the home page show your daily practice, while the **Learning** page shows your all-time progress: every move goes from *seen* to *learned* to *mastered*.
 
-   <p>
+   <p align="center">
      <picture>
        <source media="(prefers-color-scheme: dark)" srcset="images/screenshots/today-dark.png">
        <img src="images/screenshots/today-light.png" width="700" alt="Today's rings on the home page: your daily goal, your accuracy and your new moves">
      </picture>
    </p>
 
-   <p>
+   <p align="center">
      <picture>
        <source media="(prefers-color-scheme: dark)" srcset="images/screenshots/learning-dark.png">
        <img src="images/screenshots/learning-light.png" width="700" alt="Learning: moves mastered, learned and seen, and the reviews coming up">
@@ -161,7 +148,7 @@ The desktop app includes an MCP server, so you can connect Tabiya to your prefer
 2. Add a server to your MCP client with the three values Tabiya shows there: the name `tabiya`, a command, and its arguments. Tabiya also shows a ready-made JSON block for clients set up with a file.
 3. Restart the client.
 
-<p>
+<p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="images/screenshots/mcp-dark.png">
     <img src="images/screenshots/mcp-light.png" width="700" alt="Settings › This computer: turn on the MCP server and copy its values to your AI assistant">
