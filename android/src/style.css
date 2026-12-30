@@ -560,21 +560,21 @@ button.tilesbtn.statblock { background:var(--card); border:1px solid var(--line)
 
 /* ---------- drill ---------- */
 #drillcount { color:var(--muted); font-size:.9rem; }
-.boardarea { flex:1; display:flex; flex-direction:column; padding-top:var(--deck-above); }
+.boardarea { flex:1; display:flex; flex-direction:column; }
 /* The board's height on the screen comes from the screen alone: half of what is left once the
    header, the board and an ordinary answer (two rows) are in. Never from what is shown, so no
    answer, comment, note or kind of session moves it. */
 #drill { --drill-board:min(100vw - 84px, 68dvh, 476px);
   --drill-free:max(0px, (100dvh - var(--drill-board) - 27rem) / 2); }
 /* The rings take a little of that free height, where there is any, and the board stays put. */
-#drill { --ring-grow:min(.7rem, var(--drill-free)); --drill-top:calc(var(--drill-free) - var(--ring-grow));
-  --deck-above:min(var(--drill-top), var(--drill-top) / 2 + 9px); }
+#drill { --ring-grow:min(.7rem, var(--drill-free)); --drill-top:calc(var(--drill-free) - var(--ring-grow)); }
 #drill .ring.mini { width:calc(2.3rem + var(--ring-grow)); height:calc(2.3rem + var(--ring-grow)); }
 /* One distance between the blocks under the board: the line, the rows, the two rows of buttons. */
 #drill { --drill-gap:.8rem; }
 @media (max-height:880px) { #drill { --drill-gap:.4rem; margin-bottom:-16px; } }
-/* Halfway between the rings and the board, wherever the Replay row leaves it the room. */
-.deckline { margin:0 0 calc(var(--drill-top) - var(--deck-above)); min-height:1.5rem; line-height:1.5rem; text-align:center; color:var(--muted);
+/* Halfway between the rings and the row above the board (Replay, the captured pieces), whether
+   that row holds anything or not. 14px is the header's own margin. */
+.deckline { margin:calc((var(--drill-top) - 14px) / 2) 0 calc((var(--drill-top) + 14px) / 2); min-height:1.5rem; line-height:1.5rem; text-align:center; color:var(--muted);
   white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 /* Never taller than the space available, so the board stays square and fully visible
    in landscape and on short screens. */
@@ -1295,7 +1295,6 @@ button.undo { background:var(--raised); color:var(--fg); border:1px solid var(--
   border-radius:8px; padding:.5rem; resize:vertical; }
 .comment-input:focus { outline:none; border-color:var(--accent); }
 .mark.save { background:var(--accent); color:var(--on-accent); border-color:var(--accent); }
-#commentlist .hint { border-top:1px solid var(--line); padding-top:.6rem; margin-top:.8rem; }
 #commentlist > button.wide { margin-top:1.1rem; margin-bottom:.3rem; }
 
 /* Grayed rather than gone: a control a shell COULD offer but cannot right now. Used on

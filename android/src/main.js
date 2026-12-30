@@ -3978,19 +3978,12 @@ function renderCommentOverlay(){
     d.appendChild(el('div', 'comment-file', commentCtx.anchorLabel));
     d.appendChild(commentEditor('', text => saveComment(null, text)));
     box.appendChild(d);
-  } else if(sans.length){
+  } else if(sans.length && !list.some(c => c.anchor === commentCtx.anchorKey && sans.includes(c.san))){
+    // One comment per move: a move that has one is edited, not given a second.
     const add = iconButton('pill wide', 'comment', 'Add a comment');
     add.addEventListener('click', () => { commentDraft = 'new'; renderCommentOverlay(); });
     box.appendChild(add);
   }
-
-  // Where a comment goes, said once, because it is not what a note-taking box usually
-  // does and finding out afterwards would be a bad way to learn it. Kept to one short
-  // line: it sits under every visit to this overlay, so a paragraph would be read once
-  // and skipped forever after.
-  box.appendChild(el('p', 'hint', commentCtx.anchorLabel
-    ? `A new comment goes ${commentCtx.anchorLabel}, in every file that plays it. Editing or deleting one changes them all.`
-    : 'Editing or deleting a comment changes it in every file.'));
 }
 
 // A shell may dress the comment box (e.g. the desktop's spelling marks and menus). The phone registers none and keeps its own spellchecker.
