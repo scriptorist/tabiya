@@ -182,11 +182,49 @@ Tabiya comes in light and dark: Settings › Theme (Dark, Light or System).
 
 ## What Tabiya writes to your files
 
-- **In your PGN files:** only what you choose on screen. Your edits, and short markers in comments such as `{ [%tab ok] }` (a locked move) or `{ [%tab side] }` (a side line). Other PGN tools ignore them.
-- **Beside your PGN files:** small hidden files with your progress for each opening.
-- **In a hidden `.tabiya` folder:** your settings and bookmarks.
+Everything Tabiya saves about your repertoire is plain text, inside your repertoire folder. If you uninstall Tabiya, it all stays there.
 
-Everything is plain text in your folder. Uninstall Tabiya and nothing of yours is lost.
+### In your PGN files
+
+Tabiya changes a PGN file only when you edit it, make a decision about a move or a line, or run an analysis (or when an AI assistant does it, if you gave it read/write access). Answering cards in a drill never changes your PGN files.
+
+It keeps the encoding of each file (UTF-8 or Windows-1252), unless you choose to convert them to UTF-8.
+
+Besides your moves and comments, it writes four codes, always inside a comment, right after the move they refer to:
+
+| Code | Meaning |
+|---|---|
+| `[%tab ok]` | You locked this move. If it had been analyzed, the evaluation, the depth and the engine are added: `[%tab ok +0.30/30 SF19]`. |
+| `[%tab side]` | This move starts a side line, drilled beside your main move. |
+| `[%tab end]` | The line ends here on purpose, so it isn't bookmarked as a short line. |
+| `[%tab e …]` | Stockfish's evaluation of your move, written by the analysis. |
+
+The evaluation code comes in two forms:
+
+- `[%tab e +0.30/30 SF19 = Nf3 +0.25]`: Stockfish 19, at depth 30, gives your move +0.30. The `=` means that it's also Stockfish's first choice; the second is Nf3, with +0.25.
+- `[%tab e +0.30/30 SF19 Nf3 +0.45]`: Stockfish prefers Nf3, with +0.45.
+
+The numbers are always from White's point of view. The codes are normal PGN comments, so other chess programs can open the files, although some may show the codes as text.
+
+### Tabiya's own files
+
+Their names start with a dot, or they are in a folder that does. macOS and Linux hide them; Windows doesn't.
+
+| File | What it holds |
+|---|---|
+| `White/Sicilian/.w-Sicilian.json` | Your progress in that deck: the schedule of each position and your daily totals. There is one in each opening folder (`.b-….json` for Black). |
+| `.tabiya/settings.json` | Your settings. |
+| `.tabiya/bookmarks.json` | Your bookmarks. |
+| `.tabiya/bookmarks.md` | The same bookmarks as a list you can read. |
+| `.tabiya/training-sets.json` | Your custom training sets. |
+| `.tabiya/analysis/*.pgn` | The saved analysis of your bookmarks, one file for each. |
+| `.tabiya/damaged/*.json` | A copy of any progress file that Tabiya couldn't read. |
+| `.tabiya/trash.json` | The list of what is in `.trash`. |
+| `.trash/2026-12-30/…` | Files that Tabiya removed, by date. They are deleted after 30 days; you can change this in the settings. |
+
+While it saves a PGN file, Tabiya also creates a temporary copy beside it (`Open.pgn.tmp`), checks it, and then replaces the original with it.
+
+Outside your folder, the app keeps only its own data on each device: a copy of your decks and progress to start faster, and settings such as where Stockfish is.
 
 ## Build from source
 
