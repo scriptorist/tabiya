@@ -2,143 +2,171 @@
 
 **Learn chess openings your way**
 
-Tabiya turns your folder of PGN files into a chess opening trainer. Analyze and improve your lines on the computer, and drill them anywhere.
+Tabiya turns your folder of PGN files into a chess opening trainer. Analyze and improve your lines on the computer, and practice them anywhere.
 
-Available for Windows, macOS, Linux and Android: [download it here](#download), or visit [tabiya.dev](https://tabiya.dev).
+## Main features
+
+- **Free and open source.**
+- **Private by design.** Tabiya works on your computer, with your own PGN files.
+- Analyze and improve your moves with Stockfish.
+- Learn your lines with spaced repetition.
+- Available for Windows, macOS, Linux and Android: [download it here](#1-download-and-install)
+
+## Contents
+
+- [First steps](#first-steps)
+	- [1. Download and install](#1-download-and-install)
+	- [2. Choose your folder](#2-choose-your-folder)
+	- [3. Get Stockfish](#3-get-stockfish)
+	- [4. Analyze your decks](#4-analyze-your-decks)
+	- [5. Review your bookmarks](#5-review-your-bookmarks)
+	- [6. Drill](#6-drill)
+	- [7. Check your progress](#7-check-your-progress)
+- [Use it with an AI assistant (MCP)](#use-it-with-an-ai-assistant-mcp)
+- [Sync your folder](#sync-your-folder)
+- [Keep backups](#keep-backups)
+- [Light/dark theme](#lightdark-theme)
+- [What Tabiya writes to your files](#what-tabiya-writes-to-your-files)
+- [Build from source](#build-from-source)
+- [Credits](#credits)
+- [License](#license)
 
 <p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="images/screenshots/home-dark.png">
-    <img src="images/screenshots/home-light.png" alt="Home: today's rings, your learning progress and your decks">
-  </picture>
+  <img src="images/screenshots/home-light.png#gh-light-mode-only" alt="Home: today's rings, your learning progress and your decks">
+  <img src="images/screenshots/home-dark.png#gh-dark-mode-only" alt="Home: today's rings, your learning progress and your decks">
 </p>
 
-## Features
+## First steps
 
-- **Free and open source.** No ads, no subscriptions and no account.
-- **Private.** Tabiya works on your computer, with your own PGN files. Your repertoire and your progress stay in your folder.
-- **Better moves, better memory.** Find better moves with Stockfish, and learn your lines with spaced repetition: the moves you miss come back sooner.
+### 1. Download and install
 
-## Download
+Install Tabiya on your computer or Android phone.
 
-Get the latest version from [Releases](https://github.com/scriptorist/tabiya/releases/latest):
+#### Windows
 
-| System | File |
-|---|---|
-| Windows | `Tabiya-…-win-x64.exe` |
-| macOS (Apple silicon) | `Tabiya-…-mac-arm64.dmg` |
-| macOS (Intel) | `Tabiya-…-mac-x64.dmg` |
-| Linux (Debian, Ubuntu) | `Tabiya-…-linux-amd64.deb` |
-| Linux (any) | `Tabiya-…-linux-x86_64.AppImage` |
-| Android | `Tabiya-…-android.apk` |
+https://github.com/scriptorist/tabiya/releases/download/v0.1.11/Tabiya-0.1.11-win-x64.exe
 
-The apps aren't signed by Apple or Microsoft, so the first launch needs one extra step:
+The app isn't signed by Microsoft. If SmartScreen says "Windows protected your PC", click **More info › Run anyway**.
 
-- **Windows**: if SmartScreen says "Windows protected your PC", click **More info › Run anyway**.
-- **macOS**: right-click Tabiya in Applications and choose **Open**, then **Open** again. If macOS still refuses, go to **System Settings › Privacy & Security** and click **Open Anyway**.
-- **Linux**: make the AppImage executable (`chmod +x Tabiya-*.AppImage`), or install the `.deb` with `sudo apt install ./Tabiya-*.deb`.
-- **Android**: allow your browser or file manager to install unknown apps when Android asks. To get updates too, use [Obtainium](#android-with-obtainium).
+#### macOS
 
-### Android with Obtainium
+- Apple silicon: https://github.com/scriptorist/tabiya/releases/download/v0.1.11/Tabiya-0.1.11-mac-arm64.dmg
+- Intel: https://github.com/scriptorist/tabiya/releases/download/v0.1.11/Tabiya-0.1.11-mac-x64.dmg
 
-[Obtainium](https://github.com/ImranR98/Obtainium) installs apps straight from their GitHub releases and tells you when there is a new version.
+The app isn't signed by Apple. The first time, right-click Tabiya in Applications and choose **Open**, then **Open** again. If macOS still refuses, go to **System Settings › Privacy & Security** and click **Open Anyway**.
+
+#### Linux
+
+##### Debian/Ubuntu
+
+https://github.com/scriptorist/tabiya/releases/download/v0.1.11/Tabiya-0.1.11-linux-amd64.deb
+
+To install the `.deb`:
+
+```bash
+sudo apt install ./Tabiya-0.1.11-linux-amd64.deb
+```
+
+##### AppImage
+
+https://github.com/scriptorist/tabiya/releases/download/v0.1.11/Tabiya-0.1.11-linux-x86_64.AppImage
+
+To make the AppImage executable:
+
+```bash
+chmod +x Tabiya-0.1.11-linux-x86_64.AppImage
+```
+
+#### Android
+
+https://github.com/scriptorist/tabiya/releases/download/v0.1.11/Tabiya-0.1.11-android.apk
+
+Allow your browser or file manager to install unknown apps when Android asks.
+
+To get updates too, use [Obtainium](https://github.com/ImranR98/Obtainium), which installs apps straight from their GitHub releases and tells you when there is a new version:
 
 1. Install Obtainium from its [Releases](https://github.com/ImranR98/Obtainium/releases) page.
 2. In Obtainium, open **Add App**, paste `https://github.com/scriptorist/tabiya` and tap **Add**.
 3. Tap **Install**, and allow Obtainium to install unknown apps when Android asks.
 
-## First steps
+### 2. Choose your folder
 
-1. **Download and install Tabiya** on your computer (and on your Android phone if you want to drill on the go). See [Download](#download).
+Put your PGN files in one folder with two directories (White and Black), each one containing a subfolder for each opening, which will become a deck:
 
-2. **Choose your folder.** Put your PGN files in one folder with two directories (White and Black), each one containing a subfolder for each opening, which will become a deck:
+<p align="center">
+  <img src="images/screenshots/welcome-light.png#gh-light-mode-only" width="700" alt="The first time you open Tabiya: a Repertoire folder with White and Black inside, one folder for each opening, and the PGN files in them">
+  <img src="images/screenshots/welcome-dark.png#gh-dark-mode-only" width="700" alt="The first time you open Tabiya: a Repertoire folder with White and Black inside, one folder for each opening, and the PGN files in them">
+</p>
 
-   <p align="center">
-     <picture>
-       <source media="(prefers-color-scheme: dark)" srcset="images/screenshots/welcome-dark.png">
-       <img src="images/screenshots/welcome-light.png" width="700" alt="The first time you open Tabiya: a Repertoire folder with White and Black inside, one folder for each opening, and the PGN files in them">
-     </picture>
-   </p>
+A deck can have one PGN file or many, in subfolders too. The files stay where they are. Keep editing them in your favorite PGN or text editor, and Tabiya picks up the changes.
 
-   A deck can have one PGN file or many, in subfolders too. There is nothing to import: the files stay where they are, you can keep editing them in any other application, and Tabiya picks up the changes.
+### 3. Get Stockfish
 
-3. **Get Stockfish.** Tabiya doesn't include an engine: [download Stockfish](https://stockfishchess.org/download/) (one file, no installer) and choose it in **Settings › Analysis**.
+Tabiya doesn't include an engine: [download Stockfish](https://stockfishchess.org/download/) (one file, no installer) and choose it in **Settings › Analysis**.
 
-   <p align="center">
-     <picture>
-       <source media="(prefers-color-scheme: dark)" srcset="images/screenshots/engine-dark.png">
-       <img src="images/screenshots/engine-light.png" width="700" alt="Settings › Analysis: choose Stockfish and how deep it searches">
-     </picture>
-   </p>
+<p align="center">
+  <img src="images/screenshots/engine-light.png#gh-light-mode-only" width="700" alt="Settings › Analysis: choose Stockfish and how deep it searches">
+  <img src="images/screenshots/engine-dark.png#gh-dark-mode-only" width="700" alt="Settings › Analysis: choose Stockfish and how deep it searches">
+</p>
 
-4. **Analyze your decks** (desktop only). Open **Analysis › Analyze all** and choose what to bookmark:
+### 4. Analyze your decks
 
-   - **Better moves:** Stockfish prefers another move to yours.
-   - **Bad lines:** a line where you end up worse.
-   - **Two moves:** the same position has two answers in your files.
-   - **Short lines** and **long lines**, **side lines** you haven't marked yet, **PGN errors**, and more.
+On the computer, open **Analysis › Analyze all** and choose what to bookmark:
 
-   <p align="center">
-     <picture>
-       <source media="(prefers-color-scheme: dark)" srcset="images/screenshots/analyze-dark.png">
-       <img src="images/screenshots/analyze-light.png" width="560" alt="Analyze all decks: choose which moves and lines become bookmarks">
-     </picture>
-   </p>
+- **Better moves:** Stockfish prefers another move to yours.
+- **Bad lines:** a line where you end up worse.
+- **Two moves:** the same position has two answers in your files.
+- **Short lines** and **long lines**, **side lines** you haven't marked yet, **PGN errors**, and more.
 
-5. **Review your bookmarks.** Lock the moves you want to keep, add side lines, extend or shorten your lines, etc. Tabiya writes your choices to your PGN files. A locked move isn't bookmarked again, unless a deeper search shows it's clearly worse than Stockfish's move (by half a pawn, by default).
+<p align="center">
+  <img src="images/screenshots/analyze-light.png#gh-light-mode-only" width="560" alt="Analyze all decks: choose which moves and lines become bookmarks">
+  <img src="images/screenshots/analyze-dark.png#gh-dark-mode-only" width="560" alt="Analyze all decks: choose which moves and lines become bookmarks">
+</p>
 
-   You can also bookmark any position yourself while drilling or exploring, to come back to it later.
+### 5. Review your bookmarks
 
-   <p align="center">
-     <picture>
-       <source media="(prefers-color-scheme: dark)" srcset="images/screenshots/bookmarks-dark.png">
-       <img src="images/screenshots/bookmarks-light.png" width="49%" alt="Bookmarks: one card for each position to look at again">
-     </picture>
-     <picture>
-       <source media="(prefers-color-scheme: dark)" srcset="images/screenshots/bookmark-dark.png">
-       <img src="images/screenshots/bookmark-light.png" width="49%" alt="A Better move bookmark: your move, Stockfish's move and the choices">
-     </picture>
-   </p>
+Lock the moves you want to keep, add side lines, extend or shorten your lines, etc. Tabiya writes your choices to your PGN files. A locked move isn't bookmarked again, unless a deeper search shows it's clearly worse than Stockfish's move (by half a pawn, by default).
 
-6. **Drill** on the computer, and on the go with your Android phone. Tabiya shows each position where it's your move and asks for the move from your repertoire.
+You can also bookmark any position yourself while drilling or exploring, to come back to it later.
 
-   <p align="center">
-     <picture>
-       <source media="(prefers-color-scheme: dark)" srcset="images/screenshots/drill-dark.png">
-       <img src="images/screenshots/drill-light.png" width="700" alt="The drill on the computer: after the right move, with Stockfish's evaluation">
-     </picture>
-   </p>
+<p align="center">
+  <img src="images/screenshots/bookmarks-light.png#gh-light-mode-only" width="49%" alt="Bookmarks: one card for each position to look at again">
+  <img src="images/screenshots/bookmarks-dark.png#gh-dark-mode-only" width="49%" alt="Bookmarks: one card for each position to look at again">
+  <img src="images/screenshots/bookmark-light.png#gh-light-mode-only" width="49%" alt="A Better move bookmark: your move, Stockfish's move and the choices">
+  <img src="images/screenshots/bookmark-dark.png#gh-dark-mode-only" width="49%" alt="A Better move bookmark: your move, Stockfish's move and the choices">
+</p>
 
-   <p align="center">
-     <picture>
-       <source media="(prefers-color-scheme: dark)" srcset="images/screenshots/android-home-dark.png">
-       <img src="images/screenshots/android-home-light.png" width="220" alt="Tabiya on Android: Home, with today's rings and your learning progress">
-     </picture>
-     <picture>
-       <source media="(prefers-color-scheme: dark)" srcset="images/screenshots/android-drill-dark.png">
-       <img src="images/screenshots/android-drill-light.png" width="220" alt="The drill on the phone: White to move">
-     </picture>
-     <picture>
-       <source media="(prefers-color-scheme: dark)" srcset="images/screenshots/android-answer-dark.png">
-       <img src="images/screenshots/android-answer-light.png" width="220" alt="The drill on the phone, after your move">
-     </picture>
-   </p>
+### 6. Drill
 
-7. **Check your progress.** The rings on the home page show your daily practice, while the **Learning** page shows your all-time progress: every move goes from *seen* to *learned* to *mastered*.
+Click **Train** to drill a deck, or **Train all** to drill your whole repertoire, on the computer or on your Android phone. Tabiya shows each position where it's your move and asks for the move from your repertoire.
 
-   <p align="center">
-     <picture>
-       <source media="(prefers-color-scheme: dark)" srcset="images/screenshots/today-dark.png">
-       <img src="images/screenshots/today-light.png" width="700" alt="Today's rings on the home page: your daily goal, your accuracy and your new moves">
-     </picture>
-   </p>
+<p align="center">
+  <img src="images/screenshots/drill-light.png#gh-light-mode-only" width="700" alt="The drill on the computer: after the right move, with Stockfish's evaluation">
+  <img src="images/screenshots/drill-dark.png#gh-dark-mode-only" width="700" alt="The drill on the computer: after the right move, with Stockfish's evaluation">
+</p>
 
-   <p align="center">
-     <picture>
-       <source media="(prefers-color-scheme: dark)" srcset="images/screenshots/learning-dark.png">
-       <img src="images/screenshots/learning-light.png" width="700" alt="Learning: moves mastered, learned and seen, and the reviews coming up">
-     </picture>
-   </p>
+<p align="center">
+  <img src="images/screenshots/android-home-light.png#gh-light-mode-only" width="220" alt="Tabiya on Android: Home, with today's rings and your learning progress">
+  <img src="images/screenshots/android-home-dark.png#gh-dark-mode-only" width="220" alt="Tabiya on Android: Home, with today's rings and your learning progress">
+  <img src="images/screenshots/android-drill-light.png#gh-light-mode-only" width="220" alt="The drill on the phone: White to move">
+  <img src="images/screenshots/android-drill-dark.png#gh-dark-mode-only" width="220" alt="The drill on the phone: White to move">
+  <img src="images/screenshots/android-answer-light.png#gh-light-mode-only" width="220" alt="The drill on the phone, after your move">
+  <img src="images/screenshots/android-answer-dark.png#gh-dark-mode-only" width="220" alt="The drill on the phone, after your move">
+</p>
+
+### 7. Check your progress
+
+The rings on the home page show your daily practice, while the **Learning** page shows your all-time progress: every move goes from *seen* to *learned* to *mastered*.
+
+<p align="center">
+  <img src="images/screenshots/today-light.png#gh-light-mode-only" width="700" alt="Today's rings on the home page: your daily goal, your accuracy and your new moves">
+  <img src="images/screenshots/today-dark.png#gh-dark-mode-only" width="700" alt="Today's rings on the home page: your daily goal, your accuracy and your new moves">
+</p>
+
+<p align="center">
+  <img src="images/screenshots/learning-light.png#gh-light-mode-only" width="700" alt="Learning: moves mastered, learned and seen, and the reviews coming up">
+  <img src="images/screenshots/learning-dark.png#gh-dark-mode-only" width="700" alt="Learning: moves mastered, learned and seen, and the reviews coming up">
+</p>
 
 ## Use it with an AI assistant (MCP)
 
@@ -149,10 +177,8 @@ The desktop app includes an MCP server, so you can connect Tabiya to your prefer
 3. Restart the client.
 
 <p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="images/screenshots/mcp-dark.png">
-    <img src="images/screenshots/mcp-light.png" width="700" alt="Settings › This computer: turn on the MCP server and copy its values to your AI assistant">
-  </picture>
+  <img src="images/screenshots/mcp-light.png#gh-light-mode-only" width="700" alt="Settings › This computer: turn on the MCP server and copy its values to your AI assistant">
+  <img src="images/screenshots/mcp-dark.png#gh-dark-mode-only" width="700" alt="Settings › This computer: turn on the MCP server and copy its values to your AI assistant">
 </p>
 
 ## Sync your folder
