@@ -8,7 +8,7 @@ import { findMove, formatLine, hasPosition, walkMoves, trailingRun } from '../sr
 import * as PW from '../src/pgnwrite.js';
 import * as LINT from '../src/pgnlint.js';
 import * as PF from '../src/pgnfiles.js';
-import { decodePgn, encodePgn, encode1252 } from '../src/encoding.js';
+import { decodePgn, encodePgn, encode1252, looks1252, sample1252 } from '../src/encoding.js';
 import * as BM from '../src/bookmarks.js';
 import { Chess } from 'chess.js';
 import * as S from '../src/stats.js';
@@ -328,8 +328,24 @@ console.log('\nfolderstore.js — erased progress, damaged files, conflict copie
     { cards: { a: card('2026-12-27T10:00:00.000Z') }, days: { '2026-12-27': { n: 1, ok: 1 } } });
   ok(!m.cards.a && m.cards.c && m.days['2026-12-27'].n === 1 && m.erased === erased,
      'an erased card does not come back from another copy; later answers and the history stay');
-  ok(FS.parseProgressFile(FS.serializeProgressFile('French-b', {}, {}, erased)).erased === erased, 'the time travels in the file');
+  ok(FS.parseProgressFile(FS.serializeProgressFile('French-b', {}, {}, { erased })).erased === erased, 'the time travels in the file');
   ok(!('erased' in FS.parseProgressFile(FS.serializeProgressFile('French-b', {}, {}))), 'and only when there is one');
+
+  // "Erase progress" on a device whose clock is a year ahead.
+  const ahead = '2027-12-28T12:00:00.000Z', at = s => Date.parse(s);
+  const seen = FS.mergeProgressFile({ cards: { a: card('2026-12-27T10:00:00.000Z') }, days: {} },
+    { cards: {}, days: {}, erased: ahead }, at('2026-12-28T12:00:00.000Z'));
+  ok(!seen.cards.a && seen.erased === erased && seen.erasedWas === ahead,
+     'an erase from a clock that is ahead still erases, with the time of the device that sees it');
+  const later = { ...seen, cards: { a: card('2026-12-29T10:00:00.000Z') } };
+  const saved = FS.parseProgressFile(FS.serializeProgressFile('French-b', later.cards, {}, later));
+  ok(FS.mergeProgressFile(later, saved, at('2026-12-29T11:00:00.000Z')).cards.a, 'the next answers stay');
+  const wrong = { cards: {}, days: {}, erased: ahead };
+  for(const [x, y] of [[wrong, saved], [saved, wrong]])
+    for(const now of ['2026-12-29T12:00:00.000Z', '2027-12-29T12:00:00.000Z']){
+      const m2 = FS.mergeProgressFile(x, y, at(now));
+      ok(m2.cards.a && m2.erased === erased && m2.erasedWas === ahead, 'also on the device with the wrong clock, and in any order');
+    }
 
   const D = 'Black/French', P = `${D}/.b-French.json`;
   const C = `${D}/.b-French.sync-conflict-20261228-214200-7KXPQ2A.json`;
@@ -430,17 +446,16 @@ console.log('\nfolderstore.js — where a deck\'s progress lives, and the two mi
     ok(await FS.readStateTexts(backend, {}, decks) === null, 'a backend without the call reads one by one');
   }
 
-  // An opening removed from the folder takes its scheduling with it. The file in
-  // the folder went with the folder; any copy left in an older location must go too, or
-  // re-adding the same opening would silently inherit stale progress.
+  // An opening whose PGNs left the folder: the copies in an older location go, the file
+  // beside the PGNs stays for them to come back to (it went by itself if the folder did).
   disk['White/French/.w-French.json'] = text;
   disk['.tabiya/progress/w-French.json'] = text;
-  await FS.removeDeckState(backend, {}, 'French-w', DIR);
-  ok(!('White/French/.w-French.json' in disk) && !('.tabiya/progress/w-French.json' in disk),
-     'removing a deck clears its progress file in every location');
+  await FS.removeDeckState(backend, {}, 'French-w');
+  ok('White/French/.w-French.json' in disk && !('.tabiya/progress/w-French.json' in disk),
+     'removing a deck clears the older locations only, never the progress file beside the PGNs');
 
   // A read-only grant has no deleteFile at all; asking must not throw.
-  await FS.removeDeckState({ async readFile(){ return null; } }, {}, 'French-w', DIR);
+  await FS.removeDeckState({ async readFile(){ return null; } }, {}, 'French-w');
   ok(true, 'removal on a backend that cannot delete is a no-op, not a crash');
 
   ok(await FS.writeDeckState(backend, {}, 'French-w', null, {}, {}) === false,
@@ -3091,6 +3106,29 @@ console.log('\nencoding.js + pgnfiles.js — Windows-1252, ask to convert, chang
   ok(decodePgn(bytes.get(P)).text === OLD + '{ by another app }', 'and the other change is kept');
   PF.setEncodingHooks({ keepCp1252: () => true, askConvert: async () => false });
 
+  // Converting: the write says UTF-8 itself, whatever the setting; other encodings are left alone.
+  bytes.set(P, encode1252(OLD));
+  await PF.writeVerified(be, {}, P, OLD, null, { expect: OLD, enc: 'utf8' });
+  ok(decodePgn(bytes.get(P)).enc === 'utf8' && decodePgn(bytes.get(P)).text === OLD, 'the conversion saves UTF-8 with the setting on "Always ask"');
+  const cp1251 = Uint8Array.from([...'1. e4 {'].map(c => c.charCodeAt(0)).concat([0xD5, 0xEE, 0xF0, 0xEE, 0xF8, 0xE8, 0xE9], [0x7D]));
+  const cp1250 = Uint8Array.from([...'1. e4 {Bia'].map(c => c.charCodeAt(0)).concat([0xB3], [...'ystok}'].map(c => c.charCodeAt(0))));
+  const mixed = Uint8Array.from([...new TextEncoder().encode('{Réti, Grünfeld} '), 0xE9]);
+  const utf16 = Uint8Array.from([0xFF, 0xFE, ...[...'1. e4 *'].flatMap(c => [c.charCodeAt(0), 0])]);
+  for(const [name, b] of Object.entries({ cp1251, cp1250, mixed, utf16 })){
+    const d2 = decodePgn(b);
+    ok(d2.enc === 'cp1252' && !looks1252(d2.text), `${name} is not taken for Windows-1252`);
+    bytes.set(P, b); PF.setEncodingHooks({ keepCp1252: () => false, askConvert: async () => true });
+    await PF.writeVerified(be, {}, P, d2.text + ' ', null, { expect: d2.text });
+    ok(Buffer.from(bytes.get(P)).equals(Buffer.from([...b, 0x20])), `${name}: a write keeps its bytes, also with "Always convert"`);
+    threw = '';
+    try { await PF.writeVerified(be, {}, P, d2.text + ' ą', null, { expect: d2.text + ' ' }); } catch(e){ threw = e.message; }
+    ok(/neither UTF-8 nor Windows-1252/.test(threw), `${name}: a character it cannot hold is refused, not garbled`);
+  }
+  for(const t of ['{Réti, Grünfeld, Sämisch}', '{¿Qué hacer? ¡Aquí!}', '{L’idée « à la Tal » – créée en 1960…}', '{Não é tão fácil: São Paulo, MANHÃ}', '{Süß, Öl, ½–½}', '{Malmö, Ærø, Håkansson}'])
+    ok(looks1252(decodePgn(encode1252(t)).text), `Windows-1252: ${t}`);
+  ok(sample1252('[White "Réti"]\n\n1. e4 *') === 'Réti', 'the question shows the text around the first accent');
+  PF.setEncodingHooks({ keepCp1252: () => true, askConvert: async () => false });
+
   // A listing that stopped at the file cap says so, and the sync removes nothing on it.
   const list = [{ path: 'White/Sicilian/Main.pgn', size: 1, modified: 1 }];
   list.truncated = true;
@@ -3109,6 +3147,37 @@ console.log('\nencoding.js + pgnfiles.js — Windows-1252, ask to convert, chang
     ok(s.every(Number.isFinite) && peak > .55 && peak <= .601, `sound: ${kind} is audible and does not clip`);
     ok(Math.abs(s[0]) < .01 && Math.abs(s.at(-1)) < .01, `sound: ${kind} starts and ends in silence`);
   }
+}
+
+console.log('\npgnwrite.js — files with nothing of their own, and side lines beside a cut');
+{
+  const files = o => Object.entries(o).map(([path, text]) => ({ path, text }));
+  const cut = (sources, moves, san) => {
+    const c = new Chess(); for(const m of moves.split(' ')) c.move(m);
+    const edited = new Map();
+    for(const s of sources){
+      const r = PW.cutAfterEdits(s.text, { fenKey: posKey(c.fen()), san, end: true });
+      if(r.edits.length) edited.set(s.path, PW.applyEdits(s.text, r.edits));
+    }
+    return { edited, out: PW.redundantFiles(sources, edited) };
+  };
+  const two = files({ 'Berlin.pgn': '1. e4 e5 2. Nf3 Nc6 3. Bb5 Nf6 4. O-O *\n', 'Open.pgn': '1. e4 e5 2. Nf3 Nc6 3. Bb5 a6 4. Ba4 *\n' });
+  const a = cut(two, 'e4 e5 Nf3 Nc6', 'Bb5');
+  ok(a.edited.size === 2 && a.out.length === 1, 'two files cut down to the same moves: one of them stays');
+  const three = [...two, { path: 'All.pgn', text: '1. e4 e5 2. Nf3 Nc6 3. Bb5 d6 *\n' }];
+  ok(cut(three, 'e4 e5 Nf3 Nc6', 'Bb5').out.length === 2, 'of three, one stays');
+  const twins = files({ 'Notes.pgn': '1. e4 {the main line, with my notes} e5 2. Nf3 Nc6 *\n', 'Copy.pgn': '1. e4 e5 2. Nf3 Nc6 *\n' });
+  ok(cut(twins, 'e4 e5', 'Nf3').out.join() === 'Copy.pgn', 'of two copies, the one with the comments stays');
+  const other = files({ 'Rare.pgn': '1. e4 e5 2. Nf3 d6 3. d4 *\n', 'Main.pgn': '1. e4 e5 2. Nf3 Nc6 3. Bb5 *\n' });
+  const c = new Chess(); for(const m of ['e4', 'e5', 'Nf3']) c.move(m);
+  const del = PW.deleteMoveEdits(other[0].text, { fenKey: posKey(c.fen()), san: 'd6' });
+  ok(PW.redundantFiles(other, new Map([['Rare.pgn', PW.applyEdits(other[0].text, del.edits)]])).join() === 'Rare.pgn',
+     'a file emptied down to moves another file has still goes');
+
+  const beside = files({ 'x.pgn': '1. e4 e5 2. Nf3 Nc6 3. Bb5 (3. Bc4 Bc5 4. c3) {Also good:} (3. d4 exd4 4. Nxd4) {or} (3. Nc3) 3... a6 4. Ba4 Nf6 *\n' });
+  const text = cut(beside, 'e4 e5 Nf3 Nc6', 'Bb5').edited.get('x.pgn');
+  ok(/3\. Bc4 Bc5 4\. c3/.test(text) && /3\. d4 exd4 4\. Nxd4/.test(text) && /3\. Nc3/.test(text) && !/a6|Ba4/.test(text),
+     'End here keeps every variation beside the move, with comments between them');
 }
 
 console.log(`\n${pass} passed, ${fail} failed\n`);

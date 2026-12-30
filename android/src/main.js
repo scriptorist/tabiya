@@ -14,6 +14,7 @@ import { deckPgnErrors } from './pgnlint.js';
 import * as TR from './tree.js';
 import * as PW from './pgnwrite.js';
 import * as PF from './pgnfiles.js';
+import { looks1252, sample1252 } from './encoding.js';
 import * as TIPS from './tips.js';
 import { attachMaterial, setBoardLink } from './material.js';
 import { ICONS, setIconLabel, iconButton, inlineIcon } from './icons.js';
@@ -5508,34 +5509,37 @@ async function cp1252Files(backend, ref){
 }
 
 /** Every Windows-1252 PGN (or only `only`) saved again as UTF-8, with the text unchanged (read back and
- *  compared, like every write). Returns { converted, failed: [names] }. */
+ *  compared, like every write). A file that is in some other encoding (looks1252) is left as it
+ *  is: saved as UTF-8 it would be garbled for good. Returns { converted, failed, other: [names] }. */
 async function convertToUtf8(only = null){
   return withPgnLock(async () => {
     const t = await writableTarget();
     if(!t) throw new Error('The repertoire folder is not writable — choose it again in Settings.');
     const paths = only || await cp1252Files(t.backend, t.ref);
     let converted = 0;
-    const failed = [];
+    const failed = [], other = [];
     for(const p of paths){
       try {
         const cur = await t.backend.readPgn(t.ref, p);
         if(!cur || cur.enc !== 'cp1252') continue;
-        await PF.writeVerified(t.backend, t.ref, p, cur.text, null, { expect: cur.text });
+        if(!looks1252(cur.text)){ other.push(p.split('/').pop()); continue; }
+        await PF.writeVerified(t.backend, t.ref, p, cur.text, null, { expect: cur.text, enc: 'utf8' });
         converted++;
       } catch { failed.push(p.split('/').pop()); }
     }
-    return { converted, failed };
+    return { converted, failed, other };
   });
 }
 
 async function convertAndSay(only = null){
   try {
-    const { converted, failed } = await convertToUtf8(only);
+    const { converted, failed, other } = await convertToUtf8(only);
     if(converted) await runSync();
-    await askConfirm(converted || !failed.length
-      ? (converted ? `${plural(converted, 'PGN file')} converted to UTF-8.` : 'Every PGN file is already UTF-8.')
-        + (failed.length ? `\n\nNot converted: ${failed.join(', ')}. Try again later.` : '')
-      : `No file could be converted.\n\n${failed.join(', ')}. Try again later.`, { cancel: null });
+    await askConfirm((converted ? `${plural(converted, 'PGN file')} converted to UTF-8.`
+        : failed.length || other.length ? 'No file was converted.' : 'Every PGN file is already UTF-8.')
+      + (failed.length ? `\n\nNot converted: ${failed.join(', ')}. Try again later.` : '')
+      + (other.length ? `\n\nLeft as they are, because they don't use Windows-1252: ${other.join(', ')}. `
+        + 'To convert them, save them as UTF-8 in the program that made them.' : ''), { cancel: null });
   } catch(e){
     await askConfirm('The files could not be converted.\n\n' + (e.message || e), { cancel: null });
   }
@@ -5559,6 +5563,16 @@ async function handleCp1252(backend, ref, found, readAll = false){
   if(!checked && !readAll) try { paths = await cp1252Files(backend, ref); } catch { return; }
   const kept = new Set(settings.encodingKept || []);
   paths = paths.filter(p => !kept.has(p));
+  // Only the files that do look like Windows-1252 are asked about, with some of their text as it
+  // will be saved: another encoding is not always recognized, but the user sees it at once.
+  const samples = [];
+  if(paths.length) try {
+    const files = [];
+    for(let i = 0; i < paths.length; i += 50) files.push(...await backend.read(ref, paths.slice(i, i + 50)));
+    const good = files.filter(f => f.enc === 'cp1252' && looks1252(f.text));
+    paths = good.map(f => f.path);
+    for(const f of good.slice(0, 3)) samples.push(`${f.path.split('/').pop()}: “${sample1252(f.text)}”`);
+  } catch { return; }
   const looked = done => {
     try { done ? localStorage.setItem(LS_ENC_CHECKED, '1') : localStorage.removeItem(LS_ENC_CHECKED); }
     catch { /* asks again next time */ }
@@ -5569,7 +5583,8 @@ async function handleCp1252(backend, ref, found, readAll = false){
   try {
     const n = paths.length, again = { label: 'Do the same next time, without asking', on: false };
     const yes = await askConfirm(`${plural(n, 'PGN file')} ${n === 1 ? 'uses' : 'use'} Windows-1252\n\n`
-      + `Convert ${n === 1 ? 'it' : 'them'} to UTF-8? The games don't change.`,
+      + `Convert ${n === 1 ? 'it' : 'them'} to UTF-8? The games don't change.\n\n`
+      + `If this text looks wrong, choose Keep:\n\n${samples.join('\n\n')}`,
       { ok: 'Convert', cancel: 'Keep', closed: null, check: again });
     looked(yes !== null);                             // closed: asked again next time
     if(yes === null) return;
@@ -7099,18 +7114,8 @@ function trimPlan(deckRec, fn, q){
   }
   // A file left holding only moves the deck's OTHER files already play adds nothing any
   // more — decks split one opponent branch per file are common, so deleting a rare move
-  // often empties its file down to the shared start. Tabiya never deletes a file itself:
-  // they are named, and removing them is the user's call.
-  const edited = new Map(fileEdits.map(f => [f.rel, f.newText]));
-  const textOf = src => edited.get(src.path) ?? src.text;
-  const redundant = [];
-  for(const f of fileEdits){
-    const mine = PW.moveCounts(f.newText);
-    const elsewhere = new Set();
-    for(const src of deckRec.sources || [])
-      if(src.path !== f.rel) for(const id of PW.moveCounts(textOf(src)).keys()) elsewhere.add(id);
-    if([...mine.keys()].every(id => elsewhere.has(id))) redundant.push(f.rel);
-  }
+  // often empties its file down to the shared start. The caller moves these to .trash.
+  const redundant = PW.redundantFiles(deckRec.sources, new Map(fileEdits.map(f => [f.rel, f.newText])));
   return { fileEdits, places, discarded, skipped, alternatives, redundant };
 }
 
@@ -12591,6 +12596,9 @@ async function undoLastPgnOp(){
   const op = PF.lastOp;
   if(!op) return null;
   const target = await store.getDeck(op.deckId);
+  // Nothing can be written back, so the caller must not go on to drop the copies in .trash.
+  if(!target && op.trashed?.length)
+    throw new Error(`the deck is no longer in your folder. Its files are in ${op.trashed[0].path.split('/').slice(0, 2).join('/')}.`);
   if(!target) return null;
   const fileEdits = op.files.filter(f => f.prevText !== undefined)
                             .map(f => ({ rel: f.rel, newText: f.prevText }));
@@ -13403,7 +13411,7 @@ function putDrillCopy(id, merged){
   else mix.ctx.get(id).history = historyOf(merged);
 }
 
-const historyOf = ({ days, erased }) => ({ days, ...(erased ? { erased } : {}) });
+const historyOf = s => ({ days: s.days, ...FS.eraseOf(s) });
 
 /** Merges a deck's three copies and puts the result in all of them. True if this device
  *  learned something. Call it inside progressTurn. `conflicts`: every conflict copy of a
@@ -13414,13 +13422,13 @@ async function mergeDeckProgress(backend, ref, { id, dir }, { canWrite, texts = 
   if(failed){ setProgressTrouble(id, 'read'); return false; }
   const copies = await FS.readConflictCopies(backend, ref, id, dir, conflicts);
   const [cards, hist] = await Promise.all([store.getProgress(id), store.getHistory(id)]);
-  const local = { cards, ...historyOf({ days: hist.days || {}, erased: hist.erased }) };
+  const local = { cards, ...historyOf({ ...hist, days: hist.days || {} }) };
   let merged = FS.mergeProgressFile(local, folder);
   for(const c of copies) merged = FS.mergeProgressFile(merged, c.state);
   // ⚠️ No await from here to the two puts: an answer given in between would be lost.
   const live = drillCopy(id);
   if(live){
-    merged = FS.mergeProgressFile(merged, { cards: live.cards, days: live.hist?.days, erased: live.hist?.erased });
+    merged = FS.mergeProgressFile(merged, { cards: live.cards, days: live.hist?.days, ...FS.eraseOf(live.hist) });
     putDrillCopy(id, merged);
   }
   const changed = !FS.sameState(merged, local);
@@ -13434,7 +13442,7 @@ async function mergeDeckProgress(backend, ref, { id, dir }, { canWrite, texts = 
   let saved = true;
   if(canWrite && (!folder || legacy || !FS.sameState(merged, folder)))
     saved = await FS.writeDeckState(backend, ref, id, dir, merged.cards, merged.days,
-                                    { cleanLegacy: legacy, erased: merged.erased, damaged });
+                                    { cleanLegacy: legacy, erase: merged, damaged });
   // A read alone says nothing about whether the last failed save would work now.
   if(canWrite || progressTrouble.get(id) !== 'save') setProgressTrouble(id, saved ? null : 'save');
   if(canWrite && saved) await FS.dropConflictCopies(backend, ref, id, dir, copies, merged);
@@ -13742,14 +13750,25 @@ function runSync(opts){
 //
 // ⚠️ The guard goes up BEFORE the picker opens: coming back from it is a resume, and a
 // resume (or the 30-second check) would start a sync of its own, with no count to show.
+async function sameFolder(a, b){
+  if(a.handle && b.handle) try { return await a.handle.isSameEntry(b.handle); } catch { return false; }
+  return a.kind === b.kind && (a.uri ?? a.path) === (b.uri ?? b.path);
+}
 async function pickAndRead(backend, line){
   resumeScanning = true;
   try {
     const old = (await store.getSync())?.ref;
     const ref = await backend.pick();
     line.textContent = 'Reading your folder…';
+    // The bookmarks belong to the folder they were made in, and its bookmarks.json has them.
+    // Kept here, they would go into the new folder's file; and when their decks are not in it,
+    // they would be recorded as removed, which deletes them on every device once the first
+    // folder is chosen again. A folder that could not be written may not have them all: kept.
+    const other = old && !(await sameFolder(old, ref));
+    const saved = other && await fsync.backendFor(old)?.canWrite(old).catch(() => false);
     // A different folder invalidates every fingerprint held.
     await store.putSync({ ref, fingerprints: {}, lastScan: null });
+    if(saved) bookmarkList = await store.forgetBookmarks();
     // The access Android granted to the folder before goes back.
     if(old?.uri && old.uri !== ref.uri) try { await fsync.backendFor(old)?.release(old); } catch { /* harmless */ }
     const r = await runSync({ say: text => { line.textContent = text; } });
@@ -13889,8 +13908,8 @@ async function runSyncOnce({ say } = {}){
 
   // ---- openings that have left the folder ----
   //
-  // A deck whose folder has gone is removed, with its progress file: the folder is
-  // the single source of truth for what the repertoire contains.
+  // A deck whose PGNs have gone is removed from the app: the folder is the single source
+  // of truth for what the repertoire contains.
   //
   // What must never happen is decks being deleted because a SCAN went wrong: an empty
   // folder and a provider having a bad morning look identical from here, so the choice
@@ -13900,10 +13919,9 @@ async function runSyncOnce({ say } = {}){
   for(const id of goneIds){
     const deck = await store.getDeck(id);
     if(!deck) continue;
-    // The deck's own file went with its folder; this clears any copy still sitting
-    // in an older .tabiya/ location, which would otherwise revive the scheduling if
-    // the same opening ever came back.
-    if(canWrite) await FS.removeDeckState(backend, rec.ref, deck.id, deck.folderDir);
+    // Only the copies in the older .tabiya/ locations: the deck's own file went with its
+    // folder, or stays in it for the PGNs to come back to.
+    if(canWrite) await FS.removeDeckState(backend, rec.ref, deck.id);
     await store.deleteDeck(deck.id);
     removed.push(deck.opening);
     removedIds.add(deck.id);

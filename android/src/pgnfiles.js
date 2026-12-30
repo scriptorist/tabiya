@@ -23,6 +23,8 @@
 // And the invariant that is the whole published safety story: Tabiya never writes
 // to a PGN except as the direct result of a tap. Nothing here is called from sync.
 
+import { looks1252 } from './encoding.js';
+
 // ---------------------------------------------------------------
 // Session undo
 // ---------------------------------------------------------------
@@ -82,17 +84,23 @@ const NOT_1252 = /TABIYA_NOT_1252/;
 
 // `expect`: the text the edit was planned from. When given, the file on disk must still
 // hold exactly that text, or ChangedOnDiskError. `null` = the file must not exist yet.
-export async function writeVerified(backend, ref, path, newText, verify, { expect } = {}){
+// `enc`: the encoding to save it in, whatever the setting says (the conversion's own write).
+// A file in an encoding Tabiya doesn't know (looks1252) always keeps its bytes.
+export async function writeVerified(backend, ref, path, newText, verify, { expect, enc: as = null } = {}){
   const tmp = path + '.tmp';
 
   const cur = await onDisk(backend, ref, path);
   if(expect !== undefined && (cur?.text ?? null) !== expect) throw new ChangedOnDiskError(baseName(path));
-  let enc = cur?.enc === 'cp1252' && hooks.keepCp1252() ? 'cp1252' : 'utf8';
+  const unknown = cur?.enc === 'cp1252' && !looks1252(cur.text);
+  let enc = as || (cur?.enc === 'cp1252' && (unknown || hooks.keepCp1252()) ? 'cp1252' : 'utf8');
 
   try { await backend.writeFile(ref, tmp, newText, enc); }
   catch(e){
     if(!NOT_1252.test(e?.message || '')) throw e;
     try { await backend.deleteFile(ref, tmp); } catch { /* nothing was written */ }
+    if(unknown)
+      throw new Error(`${baseName(path)} is neither UTF-8 nor Windows-1252, so it cannot hold some of the new text. ` +
+                      'Nothing was written. Save it as UTF-8 in the program that made it, and try again.');
     if(!(await hooks.askConvert(baseName(path))))
       throw new Error(`${baseName(path)} is saved as Windows-1252, which cannot hold some of the new text. ` +
                       'Nothing was written.');

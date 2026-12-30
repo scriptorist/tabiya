@@ -1013,10 +1013,32 @@ function movesIn(t){
     .filter(w => w && !/^\d+\.*$/.test(w) && !/^\$\d+$/.test(w)).length;
 }
 
-// Where a line's next move goes: after the variations beside its last move, and what follows them.
+// Where a line's next move goes: after ALL the variations beside its last move, and what follows
+// them. A comment can stand between two variations, so it looks again after each run.
 function continueAt(text, from){
-  const { blocks, after } = variationBlocks(text, from);
-  return blocks.length ? trailingRun(text, after).insertAt : from;
+  for(let at = from;;){
+    const { blocks, after } = variationBlocks(text, at);
+    if(!blocks.length) return at;
+    at = trailingRun(text, after).insertAt;
+  }
+}
+
+/** The edited files that no longer play a move of their own: every move left in them is in
+ *  another file that STAYS. A file already on its way out never counts as that other file, or
+ *  two files with the same moves would take each other out. The shortest goes first, so the
+ *  one that stays is the one with more in it. `edited`: Map path -> new text. */
+export function redundantFiles(sources, edited){
+  const out = [];
+  const left = new Map((sources || []).map(s => [s.path, moveCounts(edited.get(s.path) ?? s.text)]));
+  const paths = [...edited.keys()].sort((a, b) => edited.get(a).length - edited.get(b).length);
+  for(const path of paths){
+    const mine = [...(left.get(path) || moveCounts(edited.get(path))).keys()];
+    if(mine.every(id => [...left].some(([p, m]) => p !== path && m.has(id)))){
+      out.push(path);
+      left.delete(path);
+    }
+  }
+  return out;
 }
 
 function variationBlocks(text, from){

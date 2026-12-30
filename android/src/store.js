@@ -347,6 +347,18 @@ export async function getBookmarkRemovals(){
   return (await db.get('bookmarks', 'removed')) || {};
 }
 
+/** Another folder was chosen: this device forgets the list and its removal records, and records
+ *  nothing as removed. Returns the empty list. */
+export function forgetBookmarks(){
+  return serial(async () => {
+    const db = await dbP;
+    await db.put('bookmarks', {}, 'removed');
+    await db.put('bookmarks', [], 'all');
+    for(const fn of bookmarkListeners) try { fn([]); } catch { /* a listener must not break a write */ }
+    return [];
+  });
+}
+
 // For the merge, which has to adopt the folder's removals with THEIR times — a record
 // stamped "now" on this device would outrank a bookmark re-added on the other one.
 // `base`: the records the caller started from; only its own changes are applied to the
