@@ -28,14 +28,17 @@ try { const t = localStorage.getItem('theme'); if (t === 'light' || t === 'dark'
 <header>
   <div class="wrap">
     <a class="brand" href="#top"><img src="images/icon.svg" width="46" height="46" alt="">Tabiya</a>
-    <nav>
+    <nav aria-label="Sections">
+      <a href="#features">Features</a>
+      <a href="#first-steps">First steps</a>
+      <a href="#ai">AI assistant</a>
       <a href="#download">Download</a>
-      <a href="https://github.com/scriptorist/tabiya">GitHub</a>
-      <button id="theme" type="button" hidden>
-        <svg class="moon" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M20.5 14.2A8.5 8.5 0 0 1 9.8 3.5a8.5 8.5 0 1 0 10.7 10.7z"/></svg>
-        <svg class="sun" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.5 1.5M17.2 17.2l1.5 1.5M5.3 18.7l1.5-1.5M17.2 6.8l1.5-1.5"/></svg>
-      </button>
+      <a class="gh" href="https://github.com/scriptorist/tabiya">GitHub</a>
     </nav>
+    <button id="theme" type="button" hidden>
+      <svg class="moon" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M20.5 14.2A8.5 8.5 0 0 1 9.8 3.5a8.5 8.5 0 1 0 10.7 10.7z"/></svg>
+      <svg class="sun" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.5 1.5M17.2 17.2l1.5 1.5M5.3 18.7l1.5-1.5M17.2 6.8l1.5-1.5"/></svg>
+    </button>
   </div>
 </header>
 
@@ -49,89 +52,127 @@ try { const t = localStorage.getItem('theme'); if (t === 'light' || t === 'dark'
       <a class="btn main" href="#download">Download</a>
       <a class="btn" href="https://github.com/scriptorist/tabiya">View on GitHub</a>
     </div>
-    <ul class="dots small">
-      <li>Free and open source</li>
-      <li>Works locally on your device (no account needed)</li>
-      <li>Available for Windows, macOS, Linux and Android</li>
-    </ul>
+    <p class="small">Available for Windows, macOS, Linux and Android</p>
   </div>
-  <picture>
-    <source srcset="images/home-dark.png" media="(prefers-color-scheme: dark)">
-    <img class="shot" src="images/home-light.png" width="1400" height="900" alt="Tabiya on the desktop: today's rings, your learning progress and your decks">
-  </picture>
+  <a class="zoom" href="images/home-light.png">
+    <picture>
+      <source srcset="images/home-dark.png" media="(prefers-color-scheme: dark)">
+      <img class="shot" src="images/home-light.png" width="1400" height="900" alt="Home: today's rings, your learning progress and your decks">
+    </picture>
+  </a>
 </div>
 
-<section class="wrap two">
-  <div>
-    <h2>Your repertoire is just a folder with your own PGN files</h2>
-    <ul class="dots">
-      <li>Nothing to import—just point Tabiya at your folder, and each opening becomes a deck.</li>
-      <li>If you edit your files in your favorite PGN editor, Tabiya will pick up the changes.</li>
-      <li>Your progress is saved in the same folder, in hidden files, so you can sync it and continue where you left off on another device.</li>
-    </ul>
-  </div>
-  <div class="tree" role="img" aria-label="Example of a repertoire folder">
-    <div class="t0"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6a1 1 0 0 1 1-1h5l2 2h9a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z"/></svg>Repertoire</div>
-    <div class="t1"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6a1 1 0 0 1 1-1h5l2 2h9a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z"/></svg>White</div>
-    <div class="t2"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6a1 1 0 0 1 1-1h5l2 2h9a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z"/></svg>Sicilian</div>
-    <div class="t3"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l5 5v12a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z"/><path d="M14 3v5h5"/></svg>Open.pgn</div>
-    <div class="t3"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l5 5v12a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z"/><path d="M14 3v5h5"/></svg>Closed.pgn</div>
-    <div class="t2"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6a1 1 0 0 1 1-1h5l2 2h9a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z"/></svg>Italian</div>
-    <div class="t3"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l5 5v12a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z"/><path d="M14 3v5h5"/></svg>Giuoco Piano.pgn</div>
-    <div class="t1"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6a1 1 0 0 1 1-1h5l2 2h9a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z"/></svg>Black</div>
-    <div class="t2"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6a1 1 0 0 1 1-1h5l2 2h9a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z"/></svg>Caro-Kann</div>
-    <div class="t3"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l5 5v12a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z"/><path d="M14 3v5h5"/></svg>Advance.pgn</div>
+<section class="wrap" id="features">
+  <h2 class="center">Features</h2>
+  <div class="points">
+    <div>
+      <h3>Free and open source</h3>
+      <p>No ads, no subscriptions and no account. The code is on <a href="https://github.com/scriptorist/tabiya">GitHub</a>.</p>
+    </div>
+    <div>
+      <h3>Private</h3>
+      <p>Tabiya works on your computer, with your own PGN files. Your repertoire and your progress stay in your folder.</p>
+    </div>
+    <div>
+      <h3>Better moves, better memory</h3>
+      <p>Find better moves with Stockfish, and learn your lines with spaced repetition: the moves you miss come back sooner.</p>
+    </div>
   </div>
 </section>
 
-<section class="wrap">
-  <div class="narrow center">
-    <h2>Drill the moves you keep forgetting</h2>
-    <p class="lead">Tabiya will show you positions from your openings, and you will need to find the move. The ones you learn will come back less often, and the ones you miss will come back sooner.</p>
+<section class="wrap" id="first-steps">
+  <h2 class="center">First steps</h2>
+  <ol class="first">
+    <li>
+      <p class="lead"><b>Download and install Tabiya</b> on your computer (and on your Android phone if you want to drill on the go).</p>
+    </li>
+    <li>
+      <p class="lead"><b>Choose your folder.</b> Put your PGN files in one folder with two directories (White and Black), each one containing a subfolder for each opening, which will become a deck.</p>
+      <a class="zoom" href="images/welcome-light.png">
+        <picture>
+          <source srcset="images/welcome-dark.png" media="(prefers-color-scheme: dark)">
+          <img class="shot" src="images/welcome-light.png" width="1400" height="900" loading="lazy" alt="The first time you open Tabiya: how to lay out your folder, and the button to choose it">
+        </picture>
+      </a>
+    </li>
+    <li>
+      <p class="lead"><b>Get Stockfish.</b> Tabiya doesn't include an engine: <a href="https://stockfishchess.org/download/">download Stockfish</a> and choose it in <span class="ui">Settings › Analysis</span>.</p>
+      <a class="zoom" href="images/engine-light.png">
+        <picture>
+          <source srcset="images/engine-dark.png" media="(prefers-color-scheme: dark)">
+          <img class="shot" src="images/engine-light.png" width="1400" height="900" loading="lazy" alt="Settings › Analysis: choose Stockfish and how deep it searches">
+        </picture>
+      </a>
+    </li>
+    <li>
+      <p class="lead"><b>Analyze your decks</b> (desktop only). Open <span class="ui">Analysis › Analyze all…</span> and choose what to bookmark: better moves, bad lines, short lines, long lines…</p>
+      <a class="zoom" href="images/analyze-light.png">
+        <picture>
+          <source srcset="images/analyze-dark.png" media="(prefers-color-scheme: dark)">
+          <img class="shot" src="images/analyze-light.png" width="820" height="732" loading="lazy" alt="Analyze all decks: choose which moves and lines become bookmarks">
+        </picture>
+      </a>
+    </li>
+    <li>
+      <p class="lead"><b>Review your bookmarks.</b> Lock the moves you want to keep, add side lines, extend or shorten your lines, etc. Tabiya writes your choices to your PGN files.</p>
+      <div class="pair">
+      <a class="zoom" href="images/bookmarks-light.png">
+        <picture>
+          <source srcset="images/bookmarks-dark.png" media="(prefers-color-scheme: dark)">
+          <img class="shot" src="images/bookmarks-light.png" width="1400" height="900" loading="lazy" alt="Bookmarks: one card for each position to look at again">
+        </picture>
+      </a>
+      <a class="zoom" href="images/bookmark-light.png">
+        <picture>
+          <source srcset="images/bookmark-dark.png" media="(prefers-color-scheme: dark)">
+          <img class="shot" src="images/bookmark-light.png" width="1400" height="900" loading="lazy" alt="A Better move bookmark: your move, Stockfish's move and the choices">
+        </picture>
+      </a>
+      </div>
+    </li>
+    <li>
+      <p class="lead"><b>Drill.</b> You can practice on the computer and, if you install the Android app, also on the go (you'll need to sync your folder to your phone).</p>
+      <div class="pair with-phone">
+      <a class="zoom" href="images/drill-light.png">
+        <picture>
+          <source srcset="images/drill-dark.png" media="(prefers-color-scheme: dark)">
+          <img class="shot" src="images/drill-light.png" width="1400" height="900" loading="lazy" alt="The drill on the computer: after the right move, with Stockfish's evaluation">
+        </picture>
+      </a>
+      <a class="zoom" href="images/android-drill-light.png">
+        <picture>
+          <source srcset="images/android-drill-dark.png" media="(prefers-color-scheme: dark)">
+          <img class="shot phone" src="images/android-drill-light.png" width="720" height="1423" loading="lazy" alt="The drill on the phone: White to move">
+        </picture>
+      </a>
+      </div>
+    </li>
+    <li>
+      <p class="lead"><b>Check your progress.</b> The rings on the home page show your daily practice, while the Learning page shows your all-time progress.</p>
+      <a class="zoom" href="images/learning-light.png">
+        <picture>
+          <source srcset="images/learning-dark.png" media="(prefers-color-scheme: dark)">
+          <img class="shot" src="images/learning-light.png" width="1400" height="900" loading="lazy" alt="Learning: moves mastered, learned and seen, and the reviews coming up">
+        </picture>
+      </a>
+    </li>
+  </ol>
+  <div class="steps pairs">
+    <div>
+      <h3>Sync your folder</h3>
+      <p>To use Tabiya on more than one device, sync the folder with Syncthing, Dropbox, Google Drive, Nextcloud…</p>
+    </div>
+    <div>
+      <h3>Keep backups</h3>
+      <p>Tabiya checks every change before it writes to your files, but things can still go wrong.</p>
+    </div>
   </div>
-  <picture>
-    <source srcset="images/drill-dark.png" media="(prefers-color-scheme: dark)">
-    <img class="shot shot-block drill" src="images/drill-light.png" width="1400" height="900" loading="lazy" alt="The drill on the desktop: the board after playing the right move, with Stockfish's evaluation">
-  </picture>
 </section>
 
-<section class="wrap">
+<section class="wrap" id="ai">
   <div class="narrow center">
-    <h2>Analyze on the desktop…</h2>
-    <p class="lead">Run Stockfish over your opening files to find better moves, bad lines, long lines, positions with two different moves, etc. Each finding will become a bookmark, where you will need to make a decision.</p>
-  </div>
-  <div class="pair">
-    <figure>
-      <a class="only-light" href="images/analysis-light.png"><img class="shot" src="images/analysis-light.png" width="1400" height="900" loading="lazy" alt="The Analysis page: how much of each deck Stockfish has evaluated"></a>
-      <a class="only-dark" href="images/analysis-dark.png"><img class="shot" src="images/analysis-dark.png" width="1400" height="900" loading="lazy" alt="The Analysis page: how much of each deck Stockfish has evaluated"></a>
-      <figcaption><b>Analysis:</b> every deck, at the depth you choose.</figcaption>
-    </figure>
-    <figure>
-      <a class="only-light" href="images/bookmarks-light.png"><img class="shot" src="images/bookmarks-light.png" width="1400" height="900" loading="lazy" alt="The Bookmarks page: one card for each position to look at again"></a>
-      <a class="only-dark" href="images/bookmarks-dark.png"><img class="shot" src="images/bookmarks-dark.png" width="1400" height="900" loading="lazy" alt="The Bookmarks page: one card for each position to look at again"></a>
-      <figcaption><b>Bookmarks:</b> better moves, bad lines and lines that stop too soon.</figcaption>
-    </figure>
-  </div>
-</section>
-
-<section class="wrap">
-  <div class="narrow center">
-    <h2>…and drill on the phone</h2>
-    <p class="lead">With the Android app, you can practice on the go.</p>
-  </div>
-  <div class="phones">
-    <picture>
-      <source srcset="images/android-home-dark.png" media="(prefers-color-scheme: dark)">
-      <img src="images/android-home-light.png" width="720" height="1423" loading="lazy" alt="Tabiya on Android: today's rings and your learning progress">
-    </picture>
-    <picture>
-      <source srcset="images/android-drill-dark.png" media="(prefers-color-scheme: dark)">
-      <img src="images/android-drill-light.png" width="720" height="1423" loading="lazy" alt="The drill on Android: White to move">
-    </picture>
-    <picture>
-      <source srcset="images/android-answer-dark.png" media="(prefers-color-scheme: dark)">
-      <img src="images/android-answer-light.png" width="720" height="1423" loading="lazy" alt="The drill on Android, after your move">
-    </picture>
+    <h2>Connect your AI assistant</h2>
+    <p class="lead">The desktop app includes an <a href="https://github.com/scriptorist/tabiya#use-it-with-an-ai-assistant-mcp">MCP server</a>, so you can connect Tabiya to your preferred AI provider and ask about your repertoire. It's off until you turn it on.</p>
   </div>
 </section>
 
@@ -147,49 +188,6 @@ try { const t = localStorage.getItem('theme'); if (t === 'light' || t === 'dark'
     <a class="card" href="https://github.com/scriptorist/tabiya/releases/latest"><b>Android</b><span>.apk</span></a>
   </div>
   <p class="small center" style="margin-top:20px">The apps aren't signed by Apple or Microsoft, so the first launch needs <a href="https://github.com/scriptorist/tabiya#download">one extra step</a>.</p>
-</section>
-
-<section class="wrap" id="first-steps">
-  <div class="narrow center">
-    <h2>First steps</h2>
-  </div>
-  <div class="two top">
-    <ol class="first">
-      <li><b>Download and install Tabiya</b> on your computer, and on your phone if you want to drill there too.</li>
-      <li><b>Choose your folder.</b> Put your PGN files in one folder, with a subfolder for each opening, and choose it when Tabiya opens for the first time. Each opening becomes a deck.</li>
-      <li><b>Get Stockfish.</b> Tabiya doesn't include an engine: <a href="https://stockfishchess.org/download/">download Stockfish</a> and choose it in Settings › Analysis.</li>
-      <li><b>Analyze your decks</b> (desktop only). Open Analysis, click "Analyze all…" and choose what to bookmark: better moves, bad lines, short lines, long lines…</li>
-      <li><b>Review your bookmarks.</b> Keep your move, take Stockfish's, add a side line or end the line there. Tabiya writes your choices to your PGN files.</li>
-      <li><b>Drill.</b> Click "Train all", or "Train" on a single deck. To drill on the go, sync your folder to your phone and choose it in the Android app.</li>
-      <li><b>Check your progress.</b> The rings on Home show your day, and the Learning page shows how many moves you have seen, learned and mastered.</li>
-    </ol>
-    <div class="stack">
-      <figure>
-        <picture>
-          <source srcset="images/analyze-dark.png" media="(prefers-color-scheme: dark)">
-          <img class="shot" src="images/analyze-light.png" width="820" height="732" loading="lazy" alt="The Analyze all decks window: which moves and lines become bookmarks">
-        </picture>
-        <figcaption><b>Analyze all decks:</b> choose what becomes a bookmark.</figcaption>
-      </figure>
-      <figure>
-        <picture>
-          <source srcset="images/learning-dark.png" media="(prefers-color-scheme: dark)">
-          <img class="shot" src="images/learning-light.png" width="1400" height="900" loading="lazy" alt="The Learning page: moves mastered, learned and seen, the reviews coming up, and each deck">
-        </picture>
-        <figcaption><b>Learning:</b> your progress, and the reviews coming up.</figcaption>
-      </figure>
-    </div>
-  </div>
-  <div class="steps pairs">
-    <div>
-      <h3>Sync your folder</h3>
-      <p>To use Tabiya on more than one device, sync the folder with Syncthing, Dropbox, Google Drive, Nextcloud…</p>
-    </div>
-    <div>
-      <h3>Keep backups</h3>
-      <p>Tabiya checks every change before it writes to your files, but things can still go wrong.</p>
-    </div>
-  </div>
 </section>
 
 </main>
@@ -216,12 +214,23 @@ try { const t = localStorage.getItem('theme'); if (t === 'light' || t === 'dark'
   </div>
 </footer>
 
+<dialog id="viewer" tabindex="-1" aria-label="Screenshots">
+  <figure>
+    <img alt="">
+    <figcaption><span class="count"></span><span class="text"></span></figcaption>
+  </figure>
+  <button class="prev" type="button" aria-label="Previous screenshot" title="Previous (←)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+  <button class="next" type="button" aria-label="Next screenshot" title="Next (→)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+  <button class="close" type="button" aria-label="Close" title="Close (Esc)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+</dialog>
+
 <script>
 {
   const root = document.documentElement, system = matchMedia('(prefers-color-scheme: dark)'), button = document.getElementById('theme');
   const isDark = () => root.dataset.theme ? root.dataset.theme === 'dark' : system.matches;
   const show = () => {
     for (const s of document.querySelectorAll('picture source')) s.media = isDark() ? 'all' : 'not all';
+    for (const a of document.querySelectorAll('.zoom')) a.href = a.querySelector(isDark() ? 'source' : 'img').getAttribute(isDark() ? 'srcset' : 'src');
     button.title = isDark() ? 'Light theme' : 'Dark theme';
     button.setAttribute('aria-label', button.title);
   };
@@ -241,6 +250,62 @@ try { const t = localStorage.getItem('theme'); if (t === 'light' || t === 'dark'
   privacy.addEventListener('toggle', () => { if (privacy.open) privacy.scrollIntoView(); });
   addEventListener('hashchange', fromLink);
   fromLink();
+}
+{
+  // The screenshots open in a viewer: ← and → (or a swipe) move between them, Esc closes it.
+  const viewer = document.getElementById('viewer'), shots = [...document.querySelectorAll('.zoom')], image = viewer.querySelector('img');
+  let at = 0, startX = null;
+  const open = i => {
+    at = (i + shots.length) % shots.length;
+    const alt = shots[at].querySelector('img').alt;
+    image.src = shots[at].href;
+    image.alt = alt;
+    viewer.querySelector('.count').textContent = `${at + 1} / ${shots.length}`;
+    viewer.querySelector('.text').textContent = alt;
+    if (!viewer.open) { viewer.showModal(); viewer.focus(); }
+    for (const n of [at + 1, at - 1]) new Image().src = shots[(n + shots.length) % shots.length].href;
+  };
+  shots.forEach((a, i) => a.addEventListener('click', e => {
+    if (e.ctrlKey || e.metaKey || e.shiftKey) return;
+    e.preventDefault();
+    open(i);
+  }));
+  viewer.querySelector('.prev').onclick = () => open(at - 1);
+  viewer.querySelector('.next').onclick = () => open(at + 1);
+  viewer.querySelector('.close').onclick = () => viewer.close();
+  viewer.addEventListener('click', e => { if (e.target === viewer || e.target.tagName === 'FIGURE') viewer.close(); });
+  viewer.addEventListener('keydown', e => {
+    if (e.altKey || e.ctrlKey || e.metaKey) return;
+    if (e.key === 'ArrowRight') open(at + 1);
+    else if (e.key === 'ArrowLeft') open(at - 1);
+    else if (!['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End'].includes(e.key)) return;
+    e.preventDefault();
+  });
+  viewer.addEventListener('wheel', e => { if (!e.ctrlKey) e.preventDefault(); }, { passive: false });
+  viewer.addEventListener('touchstart', e => { startX = e.touches.length === 1 ? e.touches[0].clientX : null; }, { passive: true });
+  viewer.addEventListener('touchend', e => {
+    const moved = startX === null || visualViewport.scale > 1.05 ? 0 : e.changedTouches[0].clientX - startX;
+    startX = null;
+    if (Math.abs(moved) > 50) open(at + (moved < 0 ? 1 : -1));
+  });
+}
+{
+  // The bar marks the section on screen.
+  const links = [...document.querySelectorAll('nav a[href^="#"]')], sections = links.map(a => document.querySelector(a.hash));
+  const mark = () => {
+    let now = -1;
+    sections.forEach((s, i) => { if (s.getBoundingClientRect().top <= innerHeight * .35) now = i; });
+    // At the very end several sections share the screen: mark the one just clicked, or else the last one.
+    if (scrollY + innerHeight >= document.documentElement.scrollHeight - 4) {
+      const clicked = links.findIndex(a => a.hash === location.hash);
+      now = clicked >= 0 && sections[clicked].getBoundingClientRect().top >= 0 ? clicked : links.length - 1;
+    }
+    links.forEach((a, i) => { if (i === now) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current'); });
+  };
+  addEventListener('scroll', mark, { passive: true });
+  addEventListener('resize', mark);
+  addEventListener('hashchange', mark);
+  mark();
 }
 </script>
 
