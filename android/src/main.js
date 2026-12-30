@@ -97,9 +97,8 @@ async function render(r){
     case 'intro':    break;                       // static explainer, nothing to draw
     case 'deck':     await renderDeck(r.id);     break;
     case 'drill':
-      await folderRead;                           // see readingFolder
+      await openDrill(r);
       if(route !== r) return;                     // you went somewhere else meanwhile
-      await startSession(r.id, r.node, r.decks, r.set);
       break;
     case 'settings': await renderSettings();     break;
     case 'history':  await renderHistory(r.id);  break;
@@ -124,9 +123,39 @@ async function render(r){
   scheduleTour();
 }
 
+// A tap on Train answers at once: past a fifth of a second it says so, and a second tap while
+// the first is still opening does nothing (it would open the drill twice).
+let drillOpening = false;
+async function openDrill(r){
+  drillOpening = true;
+  const timer = setTimeout(() => showLoading(true, null, 'Opening the drill…'), 200);
+  try {
+    await folderRead;                             // see readingFolder
+    if(route === r) await startSession(r.id, r.node, r.decks, r.set);
+  } finally {
+    drillOpening = false;
+    clearTimeout(timer);
+    if(!document.body.classList.contains('folderreading')) showLoading(false);
+  }
+}
+
+// A redraw never swaps a button under a finger: the tap would land on nothing. The click comes
+// right after the finger lifts, hence the short wait.
+let fingerDown = false;
+document.addEventListener('pointerdown', () => { fingerDown = true; }, true);
+for(const type of ['pointerup', 'pointercancel'])
+  document.addEventListener(type, () => setTimeout(() => { fingerDown = false; }, 60), true);
+async function fingerUp(){
+  for(let i = 0; fingerDown && i < 40; i++) await new Promise(done => setTimeout(done, 25));
+}
+
 // Forward navigation pushes; `replace` swaps the current entry instead (used when the
 // thing the entry pointed at no longer exists, e.g. a stale entry for a gone deck).
 async function go(r, replace = false){
+  if(r.screen === 'drill'){
+    if(drillOpening) return;
+    drillOpening = true;                          // until openDrill is done, or render went elsewhere
+  }
   if(route.screen === 'compare' && r.screen !== 'compare') leaveCompare();
   // Deliberately not awaited: leaving a drill must never wait on a disk write. A
   // failure is logged and the numbers are simply measured again next time.
@@ -138,7 +167,8 @@ async function go(r, replace = false){
   if(r.screen === 'tree') r.tb = route.screen === 'tree' && route.tb != null ? route.tb : r.d;
   history[replace ? 'replaceState' : 'pushState'](r, '');
   route = r;
-  await render(r);
+  try { await render(r); }
+  finally { if(r.screen === 'drill') drillOpening = false; }
 }
 
 // ⌂ Home, on every screen but home: one tap back to the home page from anywhere. It walks the history back to its first entry rather
@@ -1652,6 +1682,7 @@ async function renderHomeNow(){
   // answers "what should I do right now?".
   const goal = S.dailyGoal(allDays, now, settings.dailyTarget);
   const eta = S.timeToLearn(total - seen, pace, settings.dailyTarget);
+  await fingerUp();
   renderDailyCard(goal, eta, S.accuracy(allDays, now, 1), allDays, decks.length > 0);
 
   // Lines waiting to be settled on a real keyboard — a standing button beside Statistics
@@ -1721,6 +1752,7 @@ async function renderHomeNow(){
   await renderSetCards(setFrag, allDecks);   // setScope skips an archived deck's lines
   if(setFrag.childElementCount)
     setFrag.prepend(el('h2', 'sectionhead', 'Custom training'));
+  await fingerUp();
   const setBox = $('setlist');
   setBox.replaceChildren(...setFrag.childNodes);
   setBox.hidden = !setBox.childElementCount;
@@ -1785,6 +1817,7 @@ async function renderHomeNow(){
     card.appendChild(acts);
     list.appendChild(card);
   }
+  await fingerUp();
   $('decklist').replaceChildren(list);
   fitLegends($('decklist'));
   renderArchived(allDecks.filter(d => isArchived(d.id)));
@@ -2899,8 +2932,9 @@ async function startSession(id, nodeKey, deckIds, setName){
   // not cost the drill what a rebuild would have given it. One deck, one pass.
   if(next && next.buildV !== BUILD_V && (next.sources || []).length)
     next = await rebuildStored(next);
+  const late = justRead();
   await progressTurn(async () => {
-    await readProgressOf([id]);
+    if(!late) await readProgressOf([id]);
     const [cards, hist] = await Promise.all([store.getProgress(id), store.getHistory(id)]);
     // All in one step: a merge must never find this deck's id beside another one's progress.
     mix = null; deckId = id; deck = next; progress = cards; deckHistory = hist;
@@ -2934,6 +2968,7 @@ async function startSession(id, nodeKey, deckIds, setName){
   sessionTotal = queue.length;
   renderGoalMini();
   nextCard();
+  if(late) readProgressLate([id]);
 }
 
 function ensureBoard(){
@@ -2992,8 +3027,9 @@ async function startMixSession(ids, setName){
   }
   const others = S.mergeDays((await store.allHistories())
     .filter(([hid]) => !ctx.has(hid)).map(([, h]) => h.days));
+  const late = justRead();
   await progressTurn(async () => {
-    await readProgressOf([...ctx.keys()]);
+    if(!late) await readProgressOf([...ctx.keys()]);
     for(const [id, c] of ctx)
       [c.progress, c.history] = await Promise.all([store.getProgress(id), store.getHistory(id)]);
     deckId = null;                    // in one step with `mix`, as in startSession
@@ -3010,6 +3046,7 @@ async function startMixSession(ids, setName){
   sessionTotal = queue.length;
   renderGoalMini();
   nextCard();
+  if(late) readProgressLate([...ctx.keys()]);
 }
 
 // ---------- training sets ----------
@@ -3473,7 +3510,7 @@ function useDeck(id){
   if(deckId === id) return;
   const prev = mix.ctx.get(deckId);
   if(prev) Object.assign(prev, { deck, progress, history: deckHistory,
-                                 oks: sessionOks, evals: sessionEvals, comments: sessionComments });
+                                 oks: sessionOks, evals: sessionEvals, pending: decisionsPending, comments: sessionComments });
   const c = mix.ctx.get(id);
   deckId = id;
   deck = c.deck;
@@ -3482,6 +3519,8 @@ function useDeck(id){
   colorWord = deck.color === 'w' ? 'white' : 'black';
   if(c.loaded){
     sessionOks = c.oks; sessionEvals = c.evals; sessionComments = c.comments;
+    decisionsPending = null;
+    if(c.pending) refreshSessionMarks(c.pending);
   } else {
     c.loaded = true;
     refreshSessionMarks(deck);            // sessionOks, sessionEvals
@@ -3801,7 +3840,7 @@ function loadSessionComments(){
     catch { /* one unreadable file must not cost the rest their comments */ }
     setTimeout(step, 0);                  // yield between files; the board comes first
   };
-  step();
+  afterPaint(step);
 }
 
 // One entry per distinct comment, carrying EVERY file it is written in. The drill shows
@@ -4129,8 +4168,7 @@ function nextCard(){
   clearCandidates();
   $('feedback').textContent = ''; $('feedback').className = 'feedback';
   $('prompt').classList.remove('answered');
-  $('prompt').style.minHeight = '';
-  $('promptstack').classList.toggle('stacked', !mix);
+  $('deckline').textContent = '';
   $('afterrow').classList.add('invisible');
   hideCommentLine();
   if(!queue.length) buildQueue();
@@ -4154,9 +4192,10 @@ function nextCard(){
   // by the third move of a walk; where you are in the variation is the useful thing.
   $('prompt').textContent = at
     ? `${COLOR_LABEL[deck.color]} to move · move ${at.step} of ${at.of} in this line.`
-    : mix?.set ? `${mix.set} · ${COLOR_LABEL[deck.color]} to move — play your line.`
-    : mix ? `${COLOR_LABEL[deck.color]} to move — which opening is this? Play your line.`
+    : mix?.set ? `${mix.set} · ${COLOR_LABEL[deck.color]} to move`
+    : mix ? `${COLOR_LABEL[deck.color]} to move — which opening is this?`
     : COLOR_LABEL[deck.color] + ' to move — play your line.';
+  if(!mix || mix.set) showDeckName();
   drawClashNote(false);
   cg.set({
     fen: current.fen,
@@ -4434,6 +4473,7 @@ const cn = san => current ? numberedSan(current.fen, san) : san;
 
 function showCandidates(playedUci, wasCorrect){
   drillFenCopy(true);
+  needDecisions();
   const token = ++evalToken;
   const beforeFen = current.fen;
   lastVerdict = { playedUci, wasCorrect, beforeFen, a: null };
@@ -4789,16 +4829,11 @@ async function onUserMove(orig, dest){
   }
 }
 
-// A session across decks (all of them, or a custom training) names the move's deck once it is
-// answered. "Deck:", because a deck can hold other openings too. One deck: nothing to name.
+// The deck's name, above the board. "Deck:", because a deck can hold other openings too. Train
+// all asks which opening it is, so there the name waits for the answer; its line keeps its place.
+function showDeckName(){ $('deckline').textContent = `Deck: ${deck.opening}`; }
 function revealOpening(){
-  if(mix){
-    // The question can take two lines on a phone and the deck's name one: keep its height, or
-    // the board would jump. nextCard gives it back.
-    const p = $('prompt');
-    p.style.minHeight = p.offsetHeight + 'px';
-    p.textContent = `Deck: ${deck.opening}`;
-  }
+  showDeckName();
   drawClashNote(true);
 }
 
@@ -5067,7 +5102,28 @@ async function unlockMove(ok){
 
 // The decisions the drill reads out of the deck's files: the locks and the evals (there
 // are no omissions: moves are locked or not).
-function refreshSessionMarks(deckRec){ readDecisions(deckRec); }
+// The board comes first: a big deck's files take a second to parse on a phone, and nothing
+// needs them before the answer. They are parsed one by one behind the first card, and
+// needDecisions() finishes whatever is left when an answer comes sooner.
+let decisionsPending = null;
+function refreshSessionMarks(deckRec){
+  decisionsPending = deckRec;
+  const todo = (deckRec.sources || []).filter(src => !tabCache.has(src));
+  const step = () => {
+    if(decisionsPending !== deckRec) return;
+    const src = todo.shift();
+    if(!src) return needDecisions();
+    try { tabOf(src); } catch { /* readDecisions meets it again */ }
+    setTimeout(step, 0);
+  };
+  afterPaint(step);
+}
+function needDecisions(){
+  const d = decisionsPending;
+  if(!d) return;
+  decisionsPending = null;
+  readDecisions(d);
+}
 
 async function unbookmark(id){
   bookmarkList = await store.editBookmarks(cur => BM.remove(cur, id));
@@ -5648,11 +5704,19 @@ const fileLabel = p => (p.split('/').pop() || p).replace(/\.pgn$/i, '');
 // The decisions of ONE deck, read out of its PGNs: one walk, the locks and the evals.
 // Synchronous: a card whose move has already been checked properly must NEVER show the
 // argument again, not even for the first verdict of the session.
+// A file's markers, parsed once: the drill and the bookmarks' index read the same ones.
+const tabCache = new WeakMap();
+function tabOf(src){
+  let tab = tabCache.get(src);
+  if(!tab) tabCache.set(src, tab = PW.collectTab(src.text));
+  return tab;
+}
+
 function readDecisions(deckRec){
   const oks = new Map();
   const evals = new Map();
   for(const src of deckRec.sources || []){
-    const tab = PW.collectTab(src.text);
+    const tab = tabOf(src);
     // A position validated in several files keeps the DEEPEST verdict — the same
     // "stronger wins" rule the card applies, applied to the files among themselves.
     for(const k of tab.oks){
@@ -5678,6 +5742,7 @@ function readDecisions(deckRec){
 // the card actually expects: a marker on some other move at this position says nothing
 // about the answer being asked for.
 function cardValidation(){
+  needDecisions();
   const ok = current ? sessionOks.get(current.key) : null;
   if(!ok || !current.expected.some(e => e.san === ok.san)) return null;
   return PW.okStands(ok, E.engineId(), E.getDepth()) ? ok : null;
@@ -5761,6 +5826,14 @@ function sourcesHash(sources){
 
 // Let the browser draw. A MessageChannel round trip rather than setTimeout(0), whose
 // 4 ms clamp would cost more than the work between yields.
+const WALK_LEFT = Symbol('home walk left for a drill');
+// Runs `fn` once the screen being drawn is up. (A hidden window draws nothing: half a second.)
+function afterPaint(fn){
+  let ran = false;
+  const once = () => { if(!ran){ ran = true; fn(); } };
+  requestAnimationFrame(() => setTimeout(once, 0));
+  setTimeout(once, 500);
+}
 const yieldToUI = () => new Promise(done => {
   const ch = new MessageChannel();
   ch.port1.onmessage = () => done();
@@ -5945,13 +6018,19 @@ function bookmarkStillFiled(deckRec){
   return bm => !!bm && (bm.places || []).every(p => have.has(p.path));
 }
 
-async function refreshTabState({ onProgress = null, force = false } = {}){
+// `polite`: home's own walk, which a drill sends away. It is seconds of work on a phone, in the
+// way of the board; home starts it again when it is next drawn, from the decks already scanned.
+async function refreshTabState({ onProgress = null, force = false, polite = false } = {}){
+  const rest = async () => {
+    await yieldToUI();
+    if(polite && (drillOpening || route.screen === 'drill')) throw WALK_LEFT;
+  };
+  const next = {};
   try {
     const decks = await store.listDecks();
     if(tabScanCache === null) tabScanCache = await store.getTabScan();
 
     const total = decks.reduce((n, d) => n + (d.sources?.length || 0), 0);
-    const next = {};
     const stubs = [], settled = [];
     let files = 0, walked = 0;
 
@@ -5965,7 +6044,7 @@ async function refreshTabState({ onProgress = null, force = false } = {}){
       if(!scan || scan.hash !== hash){
         const counted = async (count = true) => {
           if(count){ files++; walked++; onProgress?.(files, total); }
-          await yieldToUI();
+          await rest();
         };
         scan = { hash, ...(await scanDeck(d, counted)) };
       } else {
@@ -6014,12 +6093,14 @@ async function refreshTabState({ onProgress = null, force = false } = {}){
     // out — and because a line edited at a keyboard can merge two findings into one
     // without the app running the analysis again. Same rule as the settled sweep: store
     // state and the exported list, never a PGN write.
-    // Each deck's walk is one blocking chunk: done here one by one, with a tap let in between.
+    // Parsed file by file, with a tap let in between.
     for(const d of decks)
       if(marks.some(b => b.deckId === d.id && (BM.isWeak(b) || BM.isLong(b) || BM.isWon(b)))){
-        await yieldToUI();
+        for(const src of d.sources || []) if(!tabCache.has(src)){ await rest(); tabOf(src); }
+        await rest();
         deckEvalIndex(d);
       }
+    await rest();
     {
       const ids = new Set(settled.map(s => s.id));
       let list = await store.getBookmarks();
@@ -6070,7 +6151,10 @@ async function refreshTabState({ onProgress = null, force = false } = {}){
       }
     }
     tabState = { stubs, walked };
-  } catch { tabState = tabState || null; /* recomputed on the next occasion */ }
+  } catch(e) {
+    tabState = tabState || null;          // recomputed on the next occasion
+    if(e === WALK_LEFT){ tabScanCache = { ...tabScanCache, ...next }; homeScanned = null; }
+  }
   return tabState;
 }
 
@@ -12560,7 +12644,7 @@ function deckEvalIndex(deckRec){
   if(hit && hit.stamp === stamp) return hit;
   const index = new Map(), settled = new Set();
   for(const src of deckRec.sources || []){
-    const tab = PW.collectTab(src.text);
+    const tab = tabOf(src);
     for(const k of [...tab.evals, ...tab.oks]){
       if(!k.eval) continue;
       const id = `${k.fenKey}|${k.san}`, prev = index.get(id);
@@ -13380,6 +13464,14 @@ async function readProgressOf(ids){
   } catch(e){ console.warn('progress not read before the drill:', e); for(const id of ids) setProgressTrouble(id, 'read'); }
 }
 
+// The folder read less than a minute ago (the launch, a resume, the 30-second check): a drill
+// starts from it, and the files are looked at again once the board is up. What another device
+// saved in that minute is merged into the drill, as with every save.
+const justRead = () => Date.now() - lastScanAt < 60_000;
+function readProgressLate(ids){
+  setTimeout(() => progressTurn(() => readProgressOf(ids)).then(redrawDrillCount), 1000);
+}
+
 function flushAllSaves(){
   for(const id of [...saveTimers.keys()]) flushFolderSave(id);
   flushEvals();
@@ -13417,7 +13509,8 @@ async function syncOnResume(){
   if(!(await store.getSync())) return;               // no folder: nothing to re-read
   resumeScanning = true;
   try {
-    const { problems } = await readingFolder(() => runSync());
+    await readingFolder(async () => {
+    const { problems } = await runSync();
     lastScanAt = Date.now();
     syncFailures = 0;
     // Silent unless something is wrong — returning to the app must not print a status
@@ -13425,6 +13518,7 @@ async function syncOnResume(){
     // deck screen is still redrawn, because its numbers may have moved under it.
     if(route.screen === 'home') await homeWithMessage('', problems);
     else if(route.screen === 'deck' && viewing) await renderDeck(viewing.id);
+    });
   } catch(e){ await sayFailed(e); }     // the 30-second check tries again
   finally { resumeScanning = false; }
 }
@@ -13601,12 +13695,12 @@ let syncQueue = Promise.resolve();
 // (they are about to change); at the foot elsewhere, clear of the board. The bar slides while the
 // folder is being listed (nobody knows yet how much there is), then fills (`part`, 0 to 1) as
 // the changed files are read and their decks prepared.
-function showLoading(on, part = null){
+function showLoading(on, part = null, text = null){
   const box = $('folderloading');
   box.hidden = !on;
   document.body.classList.toggle('folderbusy', on);
   if(!on) return;
-  $('folderloadingtext').textContent = part !== null ? 'Loading the changes…' : 'Loading your repertoire…';
+  $('folderloadingtext').textContent = text ? text : part !== null ? 'Loading the changes…' : 'Loading your repertoire…';
   box.classList.toggle('sliding', part === null);
   $('folderloadingbar').style.width = part === null ? '' : `${Math.round(100 * part)}%`;
 }
@@ -13621,7 +13715,7 @@ let launchReadDone;
 const launchRead = new Promise(r => { launchReadDone = r; });
 let homeWalk = null;                     // one at a time: a second drawing joins the first
 const walkForHome = () => homeWalk ||= launchRead.then(() => folderRead)
-  .then(() => refreshTabState()).finally(() => { homeWalk = null; });
+  .then(() => refreshTabState({ polite: true })).finally(() => { homeWalk = null; });
 const LOADING_AFTER_MS = 200;            // a quick read says nothing
 function readingFolder(job){
   document.body.classList.add('folderreading');
@@ -13637,7 +13731,8 @@ function readingFolder(job){
 function runSync(opts){
   const run = syncQueue.then(async () => {
     try { return await runSyncOnce(opts); }
-    finally { showLoading(false); }
+    // At launch and on resume the strip stays until home is drawn (readingFolder takes it down).
+    finally { if(!document.body.classList.contains('folderreading')) showLoading(false); }
   });
   syncQueue = run.catch(() => {});
   return run;
@@ -13902,11 +13997,14 @@ async function syncOnLaunch(){
   const rec = await store.getSync();
   if(!rec) return;
   try {
-    const { problems } = await readingFolder(() => runSync());
-    lastScanAt = Date.now();          // a resume moments later must not scan again
-    // Always redraw: a sync with nothing to report can still have found the folder
-    // read-only, or moved a number the screen is showing. It just does so in silence.
-    if(route.screen === 'home') await homeWithMessage('', problems);
+    await readingFolder(async () => {
+      const { problems } = await runSync();
+      lastScanAt = Date.now();        // a resume moments later must not scan again
+      // Always redraw: a sync with nothing to report can still have found the folder
+      // read-only, or moved a number the screen is showing. It just does so in silence, and
+      // BEFORE the buttons come back: a redraw after that took the first tap with it.
+      if(route.screen === 'home') await homeWithMessage('', problems);
+    });
   } catch(e){ await sayFailed(e); }
 }
 
@@ -14251,8 +14349,8 @@ if(import.meta.env.DEV){
     refreshPlaces, PW, PF, refreshTabState, undoLastPgnOp,
     promoteEvalBookmarks, promoteWeakBookmarks, promoteCappedBookmarks, promoteShortBookmarks, promoteWonBookmarks, promoteLongBookmarks, saveLineChoices, lineChoices, shortLineMove, writeOkMarkers,
     get tabState(){ return tabState; },
-    get sessionOks(){ return sessionOks; },
-    get sessionEvals(){ return sessionEvals; },
+    get sessionOks(){ needDecisions(); return sessionOks; },
+    get sessionEvals(){ needDecisions(); return sessionEvals; },
     get treeOks(){ return treeOks; },
     get sessionComments(){ return sessionComments; },
     get treeComments(){ return treeComments; },

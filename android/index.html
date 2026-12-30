@@ -276,9 +276,11 @@
               aria-label="What the rings mean"></span>
       </header>
 
-      <!-- Grows to fill what the header leaves, and centers its contents, so the
-           board sits in the middle of the screen instead of riding up against the top. -->
+      <!-- Starts at a distance from the header worked out from the screen's size alone
+           (style.css), so the board is at the same height whatever is shown under it. -->
       <div class="boardarea">
+        <!-- The deck's name. Its line is there before the name is (Train all). -->
+        <p id="deckline" class="deckline"></p>
         <!-- The row above the board holds, before an answer, the button that replays the
              move which reached this position (only when the deck reaches it one way, see
              showPrevMove()). No engine switch: the drill runs no engine. The row keeps its
@@ -303,30 +305,25 @@
         </div>
 
         <div id="board" class="cg-wrap"></div>
-        <!-- The prompt and the feedback share one line. After an answer it is empty (the rows
-             below name the moves) but keeps its height, so nothing moves; the feedback is
-             for a failed write. Across decks (.stacked off) the prompt names the deck
-             after the answer and keeps its own line. -->
-        <div id="promptstack" class="promptstack stacked">
+        <!-- One line, three in turn: the question; after the answer, the PGN comments that
+             reach this position (never before: a comment like "Plan: Nc6, Bd6 and long
+             castling" would hand you the card; tapping it opens the overlay with all of them,
+             labeled by file); and a failed write. -->
+        <div id="promptstack" class="promptstack">
           <p id="prompt" class="prompt">Your move.</p>
           <p id="feedback" class="feedback"></p>
+          <button id="commentline" class="commentline invisible" type="button"></button>
         </div>
-        <!-- Shown when the files hold two moves for this position. -->
-        <p id="clashnote" class="clashnote" hidden></p>
-        <!-- One reserved line for the PGN comments that reach this position, shown
-             WITH the feedback and never before the answer — a comment like "Plan:
-             Nc6, Bd6 and long castling" would hand you the card. Tapping it opens
-             the overlay with all of them, labeled by file. Height is reserved
-             either way so the board never moves. -->
-        <button id="commentline" class="commentline invisible" type="button"></button>
         <!-- The candidate moves after an answer, one row each, worst first:
                red   — the move you played, when it was not your line
                green — your repertoire's move
                blue  — Stockfish's move, whenever it is not one of the repertoire's
              Every row carries the evaluation, so the gap between them is visible
-             rather than implied. Height is reserved for three rows so the board does
-             not jump between a one-row and a three-row answer. -->
+             rather than implied. The buttons follow the last row at the same distance,
+             however many there are. -->
         <div id="candidates" class="candidates"></div>
+        <!-- Shown when the files hold two moves for this position. -->
+        <p id="clashnote" class="clashnote" hidden></p>
         <!-- What you can do about a disagreement: bookmark it, omit it, or a note
              saying you already did one of those. Reserves its height for the same
              reason #afterrow does. -->

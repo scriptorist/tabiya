@@ -176,6 +176,7 @@
     max-width: calc(100% - 52px);   /* the turn dot's room on both sides (style.css) */
     flex: none;
   }
+  :root[data-shell="desktop"] #drill { --drill-board: var(--board, 416px); --drill-top: max(0px, (100dvh - var(--drill-board) - 30rem) / 2); }
   /* The one-column board screens grow with their board. */
   :root[data-shell="desktop"] #app > :is(#drill, #intro) { max-width: max(528px, calc(var(--board, 416px) + 112px)); }
 

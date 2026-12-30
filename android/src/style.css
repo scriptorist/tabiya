@@ -560,8 +560,17 @@ button.tilesbtn.statblock { background:var(--card); border:1px solid var(--line)
 
 /* ---------- drill ---------- */
 #drillcount { color:var(--muted); font-size:.9rem; }
-/* Takes every pixel the header leaves and centers the board group in it. */
-.boardarea { flex:1; display:flex; flex-direction:column; justify-content:center; }
+.boardarea { flex:1; display:flex; flex-direction:column; padding-top:var(--drill-top); }
+/* The board's height on the screen comes from the screen alone: half of what is left once the
+   header, the board and an ordinary answer (two rows) are in. Never from what is shown, so no
+   answer, comment, note or kind of session moves it. */
+#drill { --drill-board:min(100vw - 84px, 68dvh, 476px);
+  --drill-top:max(0px, (100dvh - var(--drill-board) - 27rem) / 2); }
+/* One distance between the blocks under the board: the line, the rows, the two rows of buttons. */
+#drill { --drill-gap:.8rem; }
+@media (max-height:880px) { #drill { --drill-gap:.4rem; margin-bottom:-16px; } }
+.deckline { margin:0; min-height:1.5rem; line-height:1.5rem; text-align:center; color:var(--muted);
+  white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 /* Never taller than the space available, so the board stays square and fully visible
    in landscape and on short screens. */
 .cg-wrap { width:min(100%, 68dvh); aspect-ratio:1/1; margin:0 auto; }
@@ -621,21 +630,20 @@ button.tilesbtn.statblock { background:var(--card); border:1px solid var(--line)
    light shades. */
 #board.prevmove cg-board square.last-move { background-color:rgba(128,110,214,.42); }
 
-.prompt { text-align:center; color:var(--muted); margin:.8rem 0 .2rem; }
-.feedback { text-align:center; min-height:1.4rem; font-weight:600; margin:.2rem 0; }
+.promptstack { display:grid; margin:var(--drill-gap) 0; min-height:1.5rem; }
+.promptstack > * { grid-area:1 / 1; min-width:0; align-self:center; }
+.prompt { text-align:center; color:var(--muted); margin:0; line-height:1.5rem;
+  white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.prompt.answered { visibility:hidden; }
+.feedback { text-align:center; font-weight:600; margin:0; }
 .feedback.bad { color:var(--bad); }
-/* After an answer this line is empty (the rows name the moves). Its height stays, or the
-   board would jump, but above the opening's name, where the gap does not show. */
-.promptstack:not(.stacked) { display:flex; flex-direction:column; }
-.promptstack:not(.stacked) > .prompt.answered + .feedback:empty { order:-1; }
+.feedback:not(:empty) ~ .commentline { visibility:hidden; }
 .volctl { display:flex; align-items:center; gap:.6rem; }
 .volctl input { width:9rem; accent-color:var(--accent); }
 .volctl span { min-width:2.8rem; text-align:right; font-variant-numeric:tabular-nums; }
-/* The candidate moves after an answer. Height is reserved for three rows — the most
-   the list can hold — so the board does not jump between a one-row answer and a
-   three-row one, the same reason #afterrow reserves its own space. */
-.candidates { min-height:5.1rem; margin:.2rem 0; display:flex; flex-direction:column;
-  gap:.2rem; align-items:stretch; }
+/* The candidate moves after an answer. No height is reserved: nothing above them moves, and
+   the buttons follow the last row. */
+.candidates { margin:0; display:flex; flex-direction:column; gap:.2rem; align-items:stretch; }
 .cand { display:flex; align-items:baseline; gap:.5rem; font-size:.9rem;
   padding:.2rem .55rem; border-radius:8px; border-left:3px solid transparent;
   background:var(--card); }
@@ -669,7 +677,7 @@ button.tilesbtn.statblock { background:var(--card); border:1px solid var(--line)
 .tr-ok { color:var(--ok); font-weight:600; }
 
 /* Height is reserved whether or not the button is showing — see index.html. */
-#afterrow { text-align:center; margin-top:.4rem; min-height:2.9rem;
+#afterrow { text-align:center; margin-top:var(--drill-gap, .4rem); min-height:2.9rem;
   display:flex; gap:.5rem; justify-content:center; align-items:center; flex-wrap:wrap; }
 .invisible { visibility:hidden; }
 #next { min-width:160px; }
@@ -779,7 +787,7 @@ button.tilesbtn.statblock { background:var(--card); border:1px solid var(--line)
 .liveeval .le-depth:empty { display:none; }
 
 /* The drill's warning when the files hold two moves for the position. */
-.clashnote { text-align:center; color:var(--learning); font-size:.88rem; margin:.1rem 0 .2rem; }
+.clashnote { text-align:center; color:var(--learning); font-size:.88rem; margin:.5rem 0 0; }
 .clashnote[hidden] { display:none; }
 /* An invisible switch must not hold the left end open before an answer: the replay
    button belongs there. The row's min-height still reserves the line. */
@@ -851,7 +859,7 @@ body:has(#home:not([hidden]), #deck:not([hidden])) .folderloading { bottom:auto;
    action, moving on is the constant one, so neither may be the button the thumb finds
    first. Reserves its line for the same reason #afterrow does. */
 .markrow { display:flex; gap:.5rem; justify-content:center; align-items:center;
-  flex-wrap:wrap; min-height:2.2rem; margin-top:.35rem; }
+  flex-wrap:wrap; min-height:2.2rem; margin-top:var(--drill-gap, .35rem); }
 /* Writing a decision into the PGN files takes seconds on a phone. While it does, this
    row IS the progress report — see markBusy(). Full width so the bar sits under its
    own message rather than beside it. */
@@ -982,7 +990,7 @@ body:has(#home:not([hidden]), #deck:not([hidden])) .folderloading { bottom:auto;
 /* ---------- the comment line under the feedback ---------- */
 /* One reserved line, like #afterrow: only visibility toggles, so the board never
    moves. It is a button (tap -> overlay) dressed as a line of text. */
-.commentline { display:block; width:100%; min-height:1.5rem; margin:.4rem 0;
+.commentline { display:block; width:100%; min-height:1.5rem; margin:0;
   background:transparent; border:0; padding:0 .2rem; color:var(--muted);
   font-size:.85rem; font-weight:500; text-align:center;
   white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
@@ -1991,10 +1999,6 @@ button.pill .bi.fill { width:.6rem; height:.76rem; }
 .bi.ico-inline { width:1em; height:1em; vertical-align:-.15em; display:inline-block; }
 
 /* ---------- drill, Explore and comments: pills and inline icons ---------- */
-/* The prompt and the feedback in one cell: the answer takes the prompt's place (see index.html). */
-.promptstack.stacked { display:grid; }
-.promptstack.stacked > :is(.prompt, .feedback) { grid-area:1 / 1; margin:.8rem 0 .2rem; }
-.promptstack.stacked > .prompt.answered { visibility:hidden; }
 /* The mark row's Unlock: a removal, so the red outline of .pill.danger, as on Explore. */
 .markrow .pill.lockbtn.locked { color:color-mix(in srgb, var(--bad) 75%, var(--fg)); border-color:color-mix(in srgb, var(--bad) 40%, var(--line)); }
 .markrow .pill.lockbtn.locked .bi { color:inherit; }
